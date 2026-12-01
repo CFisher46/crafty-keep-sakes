@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import ProductModal from './page';
 import { Product } from '../../../types';
 
@@ -17,12 +17,14 @@ describe('ProductModal', () => {
   it('shows a thumbnail per image and swaps the preview when one is clicked', () => {
     render(<ProductModal title="Tea Mug" values={product} />);
 
-    expect(screen.getAllByAltText(/Product thumbnail/)).toHaveLength(3);
-    expect(screen.getByAltText('Product Image 1')).toHaveAttribute('src', 'a.jpg');
+    expect(screen.getAllByAltText(/Thumbnail \d of 3 for Tea Mug/)).toHaveLength(3);
+    expect(screen.getByRole('heading', { level: 1, name: 'Tea Mug' })).toBeInTheDocument();
+    expect(screen.getByAltText('Tea Mug, image 1 of 3')).toHaveAttribute('src', 'a.jpg');
 
-    fireEvent.click(screen.getByRole('button', { name: 'View image 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View image 3 of 3 for Tea Mug' }));
 
-    expect(screen.getByAltText('Product Image 3')).toHaveAttribute('src', 'c.jpg');
+    expect(screen.getByAltText('Tea Mug, image 3 of 3')).toHaveAttribute('src', 'c.jpg');
+    expect(screen.getByRole('button', { name: 'View image 3 of 3 for Tea Mug' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('hides the thumbnail row when there is only one image', () => {
@@ -33,8 +35,8 @@ describe('ProductModal', () => {
       />
     );
 
-    expect(screen.queryByAltText(/Product thumbnail/)).not.toBeInTheDocument();
-    expect(screen.getByAltText('Product Image 1')).toBeInTheDocument();
+    expect(screen.queryByAltText(/Thumbnail \d of 1 for Tea Mug/)).not.toBeInTheDocument();
+    expect(screen.getByAltText('Tea Mug, image 1 of 1')).toBeInTheDocument();
   });
 
   it('calls onClose from the X button', () => {
@@ -50,8 +52,12 @@ describe('ProductModal', () => {
     const onAddToBasket = jest.fn();
     render(<ProductModal title="Tea Mug" values={product} onAddToBasket={onAddToBasket} />);
 
-    expect(screen.getByLabelText('Quantity for Tea Mug')).toHaveStyle({ textAlign: 'center' });
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Basket' }));
+    const productInfo = screen.getByRole('region', { name: 'Product information' });
+    expect(within(productInfo).getByText('Description: A mug')).toBeInTheDocument();
+    expect(within(productInfo).getByText('Kitchen')).toBeInTheDocument();
+    expect(within(productInfo).getByLabelText('Quantity for Tea Mug')).toHaveStyle({ textAlign: 'center' });
+    expect(within(productInfo).getByText('Total: £10.00')).toBeInTheDocument();
+    fireEvent.click(within(productInfo).getByRole('button', { name: 'Add to Basket' }));
 
     expect(onAddToBasket).toHaveBeenCalledWith(product, 1);
   });

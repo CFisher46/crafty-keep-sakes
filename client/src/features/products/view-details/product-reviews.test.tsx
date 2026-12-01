@@ -8,6 +8,13 @@ const response = (body: unknown, status = 200) =>
     json: async () => body,
   }) as Response;
 
+const closeReviewsModal = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Close reviews' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Close reviews' })).not.toBeInTheDocument()
+  );
+};
+
 describe('ProductReviews', () => {
   const originalFetch = global.fetch;
   const mockFetch = jest.fn();
@@ -59,8 +66,8 @@ describe('ProductReviews', () => {
 
     render(<ProductReviews productId="3" />);
 
-    const expandReviews = screen.getByRole('button', { name: 'Show product reviews' });
-    expect(expandReviews).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'View reviews' }));
+    expect(await screen.findByRole('heading', { name: 'Customer reviews' })).toBeInTheDocument();
     fireEvent.click(
       await screen.findByRole('button', { name: 'Write a review' })
     );
@@ -81,9 +88,8 @@ describe('ProductReviews', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Thank you for sharing your review.'
     );
-    expect(expandReviews).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(expandReviews);
     expect(await screen.findByText('Beautifully made')).toBeInTheDocument();
+    await closeReviewsModal();
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(4));
     expect(mockFetch.mock.calls[2][1]).toMatchObject({
       method: 'POST',
@@ -105,11 +111,12 @@ describe('ProductReviews', () => {
       ] }))
       .mockResolvedValueOnce(response({}, 401));
     render(<ProductReviews productId="3" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show product reviews' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View reviews' }));
     await screen.findByText('Legacy');
     expect(screen.getByLabelText('4.0 average rating out of 5')).toBeInTheDocument();
     expect(screen.getByText('Matches Description: Unavailable · Quality: Unavailable · Value: Unavailable')).toBeInTheDocument();
     expect(screen.getAllByText('5.0')).toHaveLength(3);
+    await closeReviewsModal();
   });
 
   it('keeps the form open and reports a failed submission without refreshing reviews', async () => {
@@ -118,7 +125,7 @@ describe('ProductReviews', () => {
       .mockResolvedValueOnce(response({ eligible: true, has_review: false, has_recent_purchase: true }))
       .mockResolvedValueOnce(response({ error: 'Review rejected' }, 403));
     render(<ProductReviews productId="3" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show product reviews' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View reviews' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Write a review' }));
     fireEvent.change(screen.getByLabelText('Your review'), { target: { value: 'Review' } });
     for (const label of ['Matches Description', 'Quality', 'Value']) {
@@ -128,8 +135,9 @@ describe('ProductReviews', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Review rejected');
     expect(screen.getByLabelText('Your review')).toHaveValue('Review');
     expect(mockFetch).toHaveBeenCalledTimes(3);
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to reviews' }));
     await waitFor(() => expect(screen.queryByLabelText('Your review')).not.toBeInTheDocument());
+    await closeReviewsModal();
   });
 
   it('keeps long review lists compact until expanded', async () => {
@@ -152,15 +160,14 @@ describe('ProductReviews', () => {
 
     render(<ProductReviews productId="3" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Show product reviews' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'View reviews' }));
     await screen.findByText('Review 1');
     expect(screen.getAllByTestId('product-review-card')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Show all 4 reviews' }));
     expect(screen.getAllByTestId('product-review-card')).toHaveLength(4);
     fireEvent.click(screen.getByRole('button', { name: 'Show fewer reviews' }));
     expect(screen.getAllByTestId('product-review-card')).toHaveLength(2);
+    await closeReviewsModal();
   });
 
   it('hides the review form and eligibility prompts when the customer cannot review', async () => {
@@ -178,12 +185,11 @@ describe('ProductReviews', () => {
 
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('button', { name: 'Write a review' })).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Show product reviews' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'View reviews' }));
     await screen.findByText('Be the first to review this product.');
     expect(screen.queryByText('Write a review')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Your review')).not.toBeInTheDocument();
     expect(screen.queryByText(/paid purchase/)).not.toBeInTheDocument();
+    await closeReviewsModal();
   });
 });

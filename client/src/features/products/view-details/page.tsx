@@ -46,17 +46,20 @@ function ProductModal({
     : [];
 
   return (
-    <Box background="white" style={{ position: 'relative' }}>
+    <Box background="white" style={{ position: 'relative', minWidth: 0 }}>
       {onClose && (
         <Box style={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
           <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ padding: 8 }} />
         </Box>
       )}
-      <Box direction="row" wrap>
+      <Box
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+        }}
+      >
         <Box
-          flex
-          basis="1/2"
-          style={{ minWidth: '280px' }}
+          style={{ minWidth: 0 }}
           background={ui.sand}
           pad="medium"
           gap="small"
@@ -67,7 +70,7 @@ function ProductModal({
                 <Image
                   src={images[selectedImage] ?? images[0]}
                   fit="contain"
-                  alt={`Product Image ${selectedImage + 1}`}
+                  alt={`${product.product_name}, image ${selectedImage + 1} of ${images.length}`}
                 />
               </Box>
               {images.length > 1 && (
@@ -75,7 +78,8 @@ function ProductModal({
                   {images.map((image, index) => (
                     <Button
                       key={index}
-                      a11yTitle={`View image ${index + 1}`}
+                      a11yTitle={`View image ${index + 1} of ${images.length} for ${product.product_name}`}
+                      aria-pressed={selectedImage === index}
                       onClick={() => setSelectedImage(index)}
                       plain
                     >
@@ -93,7 +97,7 @@ function ProductModal({
                         <Image
                           src={image}
                           fit="cover"
-                          alt={`Product thumbnail ${index + 1}`}
+                          alt={`Thumbnail ${index + 1} of ${images.length} for ${product.product_name}`}
                         />
                       </Box>
                     </Button>
@@ -109,25 +113,22 @@ function ProductModal({
         </Box>
 
         <Box
-          flex
-          basis="1/2"
-          style={{ minWidth: '280px' }}
-          pad={{ vertical: 'large', horizontal: 'large' }}
-          gap="medium"
-          justify="between"
+          style={{ minWidth: 0 }}
+          pad="medium"
+          gap="small"
         >
-          <Box gap="small">
-            <Text style={tag}>{title}</Text>
+          <Box as="section" aria-label="Product information" gap="small">
             <Text
-              as="div"
+              as="h1"
+              margin="none"
               style={{
                 fontFamily: ui.serif,
-                fontSize: '30px',
+                fontSize: 'clamp(24px, 2vw, 30px)',
                 lineHeight: 1.2,
                 color: ui.ink,
               }}
             >
-              {product.product_name}
+              {title || product.product_name}
             </Text>
             {product.on_sale ? (
               <Box direction="row" gap="small" align="baseline" wrap>
@@ -142,7 +143,12 @@ function ProductModal({
               <Text size="large" color={ui.ink}>RRP: £{Number(product.price).toFixed(2)}</Text>
             )}
             <Box style={{ borderTop: `1px solid ${ui.line}` }} margin={{ vertical: 'xsmall' }} />
-            <Text color={ui.muted} style={{ lineHeight: 1.6 }}>
+            <Text
+              as="p"
+              margin="none"
+              color={ui.muted}
+              style={{ fontSize: '16px', lineHeight: 1.6, overflowWrap: 'anywhere' }}
+            >
               Description: {product.description}
             </Text>
             {categories.length > 0 && (
@@ -164,21 +170,25 @@ function ProductModal({
                 ))}
               </Box>
             )}
-          </Box>
 
-          {onAddToBasket && (
-            <Box gap="small">
-              <Text size="small">Quantity</Text>
-              <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
-              {parseQuantity(quantity) !== null && (
-                <Text>Total: £{((product.on_sale ? salePrice(product) : product.price) * (parseQuantity(quantity) ?? 0)).toFixed(2)}</Text>
-              )}
-              <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
-                const amount = parseQuantity(quantity);
-                if (amount !== null) onAddToBasket(product, amount);
-              }} />
-            </Box>
-          )}
+            {onAddToBasket && (
+              <Box
+                gap="small"
+                pad={{ top: 'small' }}
+                style={{ borderTop: `1px solid ${ui.line}` }}
+              >
+                <Text size="small">Quantity</Text>
+                <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
+                {parseQuantity(quantity) !== null && (
+                  <Text>Total: £{((product.on_sale ? salePrice(product) : product.price) * (parseQuantity(quantity) ?? 0)).toFixed(2)}</Text>
+                )}
+                <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
+                  const amount = parseQuantity(quantity);
+                  if (amount !== null) onAddToBasket(product, amount);
+                }} />
+              </Box>
+            )}
+          </Box>
         </Box>
       </Box>
       <ProductReviews key={String(product.id)} productId={String(product.id)} />
