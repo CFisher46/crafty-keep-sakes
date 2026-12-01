@@ -94,7 +94,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
-  const [reviewsExpanded, setReviewsExpanded] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -230,52 +230,32 @@ export default function ProductReviews({ productId }: { productId: string }) {
           reviews.length
         ).toFixed(1);
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 2);
-  const reviewsContentId = `product-reviews-content-${productId}`;
-
-  const toggleReviews = () => {
-    setReviewsExpanded((expanded) => !expanded);
+  const reviewsHeadingId = `product-reviews-heading-${productId}`;
+  const closeReviews = () => {
+    setReviewsOpen(false);
+    setReviewFormOpen(false);
   };
 
   return (
     <Box
       as="section"
-      gap="small"
       margin={{ top: 'large', horizontal: 'medium', bottom: 'medium' }}
-      pad="medium"
-      background={ui.page}
-      style={{ borderTop: `1px solid ${ui.line}`, borderRadius: '2px' }}
-      aria-labelledby="product-reviews-heading"
+      style={{ borderTop: `1px solid ${ui.line}` }}
+      aria-labelledby={`${reviewsHeadingId}-summary`}
     >
-      <Button
-        plain
-        type="button"
-        aria-label={
-          reviewsExpanded ? 'Hide product reviews' : 'Show product reviews'
-        }
-        aria-expanded={reviewsExpanded}
-        aria-controls={reviewsContentId}
-        onClick={toggleReviews}
-        style={{ width: '100%', padding: 0, textAlign: 'left' }}
-      >
-        <Box direction="row" wrap align="center" justify="between" gap="small">
-          <Box gap="xxsmall">
-            <Text
-              id="product-reviews-heading"
-              style={{
-                fontSize: '11px',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                color: ui.muted,
-              }}
-            >
-              Customer reviews
-            </Text>
-            <Text
-              style={{ fontFamily: ui.serif, fontSize: '23px', color: ui.ink }}
-            >
-              Reviews
-            </Text>
-          </Box>
+      <Box direction="row" wrap align="center" justify="between" gap="small" pad={{ vertical: 'small' }}>
+        <Box gap="xxsmall">
+          <Text
+            id={`${reviewsHeadingId}-summary`}
+            style={{
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: ui.muted,
+            }}
+          >
+            Customer reviews
+          </Text>
           <Box direction="row" align="center" gap="small" wrap>
             {reviews.length > 0 && (
               <>
@@ -298,166 +278,53 @@ export default function ProductReviews({ productId }: { productId: string }) {
                   ? 'Reviews unavailable'
                   : `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
             </Text>
-            <Text size="small" color={ui.ink}>
-              {reviewsExpanded ? 'Hide reviews' : 'View reviews'}
-            </Text>
           </Box>
         </Box>
-      </Button>
-
-      <Box
-        id={reviewsContentId}
-        gap="small"
-        style={{ display: reviewsExpanded ? 'flex' : 'none' }}
-      >
-        {reviews.length > 0 && (
-          <Box direction="row" wrap gap="xsmall">
-            {RATING_FIELDS.map(({ key, label }) => (
-              <Box
-                key={key}
-                direction="row"
-                align="center"
-                gap="xsmall"
-                pad={{ horizontal: 'small', vertical: 'xsmall' }}
-                background={ui.sand}
-                style={{ borderRadius: '2px' }}
-              >
-                <Text size="xsmall" color={ui.muted}>
-                  {label}
-                </Text>
-                <Text size="xsmall" weight="bold" color={ui.ink}>
-                  {averageFor(key) ?? 'Unavailable'}
-                </Text>
-              </Box>
-            ))}
-          </Box>
-        )}
-
-        {loading && <Text color={ui.muted}>Loading reviews…</Text>}
-        {reviewsError && (
-          <Text role="alert" color="status-critical">
-            {reviewsError}
-          </Text>
-        )}
-        {!loading && !reviewsError && reviews.length === 0 && (
-          <Text color={ui.muted}>Be the first to review this product.</Text>
-        )}
-        <Box
-          style={{
-            display: 'grid',
-            gap: '12px',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-          }}
-        >
-          {visibleReviews.map((review) => {
-            const visibleStars = Math.round(review.star_count);
-            return (
-              <Box
-                key={review.id}
-                gap="xsmall"
-                pad="small"
-                background="white"
-                style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
-                data-testid="product-review-card"
-              >
-                <Text
-                  aria-label={`${review.star_count.toFixed(2)} average out of 5`}
-                  style={{ color: ui.accent, letterSpacing: '0.15em' }}
-                >
-                  {'★'.repeat(visibleStars)}
-                  {'☆'.repeat(Math.max(0, 5 - visibleStars))}
-                  {` ${review.star_count.toFixed(2)}`}
-                </Text>
-                <Text size="small" color={ui.muted}>
-                  {RATING_FIELDS.map(
-                    ({ key, label }) => `${label}: ${review[key] === null ? 'Unavailable' : `${review[key]}/5`}`
-                  ).join(' · ')}
-                </Text>
-                <Text
-                  style={{
-                    whiteSpace: 'pre-line',
-                    overflowWrap: 'anywhere',
-                    lineHeight: 1.5,
-                    color: ui.ink,
-                  }}
-                >
-                  {review.comment}
-                </Text>
-                <Text size="small" color={ui.muted}>
-                  {review.reviewer_name} · {formatDate(review.submit_date)}
-                </Text>
-              </Box>
-            );
-          })}
-        </Box>
-        {reviews.length > 2 && (
-          <Button
-            plain
-            label={
-              showAllReviews
-                ? 'Show fewer reviews'
-                : `Show all ${reviews.length} reviews`
-            }
-            onClick={() => setShowAllReviews((showAll) => !showAll)}
-            style={{
-              alignSelf: 'flex-start',
-              color: ui.ink,
-              textDecoration: 'underline',
-              textUnderlineOffset: '3px',
-            }}
-          />
-        )}
+        <ActionButton
+          label="View reviews"
+          onClick={() => setReviewsOpen(true)}
+          secondary
+          fixed
+        />
       </Box>
 
-      <>
-        {eligibilityError && (
-          <Text role="alert" color="status-critical">
-            {eligibilityError}
-          </Text>
-        )}
-        {submitMessage && (
-          <Text role="status" color={ui.accent}>
-            {submitMessage}
-          </Text>
-        )}
-
-        {eligibility?.eligible && (
-          <Box direction="row" justify="end" pad={{ top: 'small' }}>
-            <ActionButton
-              label="Write a review"
-              onClick={() => setReviewFormOpen(true)}
-              fixed
-            />
-          </Box>
-        )}
-
-        {eligibility?.eligible && reviewFormOpen && (
-          <Layer
-            modal
-            onEsc={() => setReviewFormOpen(false)}
-            onClickOutside={() => setReviewFormOpen(false)}
+      {reviewsOpen && (
+        <Layer modal onEsc={closeReviews} onClickOutside={closeReviews}>
+          <Box
+            width={{ max: '760px', width: '90vw' }}
+            height={{ max: '85vh' }}
+            overflow="auto"
+            pad="medium"
+            gap="medium"
+            background="white"
+            style={{ maxHeight: '85dvh', minWidth: 0 }}
           >
-            <Box
-              width={{ max: '560px', width: '90vw' }}
-              height={{ max: '85vh' }}
-              overflow="auto"
-              pad="medium"
-              gap="medium"
-              background="white"
-            >
-              <Box direction="row" justify="between" align="center">
+            <Box direction="row" justify="between" align="center" gap="small">
+              <Box gap="xxsmall">
                 <Text
+                  as="h2"
+                  id={reviewsHeadingId}
                   weight="bold"
-                  style={{ fontFamily: ui.serif, fontSize: '22px' }}
+                  style={{ fontFamily: ui.serif, fontSize: '24px', color: ui.ink }}
                 >
-                  Write a review
+                  {reviewFormOpen ? 'Write a review' : 'Customer reviews'}
                 </Text>
-                <Button
-                  plain
-                  label="Close"
-                  onClick={() => setReviewFormOpen(false)}
-                />
+                {!reviewFormOpen && (
+                  <Text size="small" color={ui.muted}>
+                    {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+                    {averageRating ? ` · ${averageRating} / 5 average` : ''}
+                  </Text>
+                )}
               </Box>
+              <Button
+                plain
+                label="Close"
+                a11yTitle="Close reviews"
+                onClick={closeReviews}
+              />
+            </Box>
+
+            {reviewFormOpen ? (
               <form onSubmit={submitReview}>
                 <Box gap="small">
                   <Box
@@ -535,19 +402,145 @@ export default function ProductReviews({ productId }: { productId: string }) {
                       {submitError}
                     </Text>
                   )}
-                  <ActionButton
-                    type="submit"
-                    label={submitting ? 'Submitting…' : 'Submit review'}
-                    onClick={() => undefined}
-                    disabled={submitting || !comment.trim() || Object.values(ratings).some((rating) => rating === null)}
-                    fixed
-                  />
+                  <Box direction="row" justify="between" align="center" gap="small">
+                    <Button
+                      plain
+                      label="Back to reviews"
+                      onClick={() => setReviewFormOpen(false)}
+                    />
+                    <ActionButton
+                      type="submit"
+                      label={submitting ? 'Submitting…' : 'Submit review'}
+                      onClick={() => undefined}
+                      disabled={submitting || !comment.trim() || Object.values(ratings).some((rating) => rating === null)}
+                      fixed
+                    />
+                  </Box>
                 </Box>
               </form>
-            </Box>
-          </Layer>
-        )}
-      </>
+            ) : (
+              <Box gap="small">
+                {reviews.length > 0 && (
+                  <Box direction="row" wrap gap="xsmall">
+                    {RATING_FIELDS.map(({ key, label }) => (
+                      <Box
+                        key={key}
+                        direction="row"
+                        align="center"
+                        gap="xsmall"
+                        pad={{ horizontal: 'small', vertical: 'xsmall' }}
+                        background={ui.sand}
+                        style={{ borderRadius: '2px' }}
+                      >
+                        <Text size="xsmall" color={ui.muted}>
+                          {label}
+                        </Text>
+                        <Text size="xsmall" weight="bold" color={ui.ink}>
+                          {averageFor(key) ?? 'Unavailable'}
+                        </Text>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+
+                {loading && <Text color={ui.muted}>Loading reviews…</Text>}
+                {reviewsError && (
+                  <Text role="alert" color="status-critical">
+                    {reviewsError}
+                  </Text>
+                )}
+                {!loading && !reviewsError && reviews.length === 0 && (
+                  <Text color={ui.muted}>Be the first to review this product.</Text>
+                )}
+                {eligibilityError && (
+                  <Text role="alert" color="status-critical">
+                    {eligibilityError}
+                  </Text>
+                )}
+                {submitMessage && (
+                  <Text role="status" color={ui.accent}>
+                    {submitMessage}
+                  </Text>
+                )}
+                <Box
+                  style={{
+                    display: 'grid',
+                    gap: '12px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+                  }}
+                >
+                  {visibleReviews.map((review) => {
+                    const visibleStars = Math.round(review.star_count);
+                    return (
+                      <Box
+                        key={review.id}
+                        gap="xsmall"
+                        pad="small"
+                        background={ui.page}
+                        style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+                        data-testid="product-review-card"
+                      >
+                        <Text
+                          aria-label={`${review.star_count.toFixed(2)} average out of 5`}
+                          style={{ color: ui.accent, letterSpacing: '0.15em' }}
+                        >
+                          {'★'.repeat(visibleStars)}
+                          {'☆'.repeat(Math.max(0, 5 - visibleStars))}
+                          {` ${review.star_count.toFixed(2)}`}
+                        </Text>
+                        <Text size="small" color={ui.muted}>
+                          {RATING_FIELDS.map(
+                            ({ key, label }) => `${label}: ${review[key] === null ? 'Unavailable' : `${review[key]}/5`}`
+                          ).join(' · ')}
+                        </Text>
+                        <Text
+                          style={{
+                            whiteSpace: 'pre-line',
+                            overflowWrap: 'anywhere',
+                            lineHeight: 1.5,
+                            color: ui.ink,
+                          }}
+                        >
+                          {review.comment}
+                        </Text>
+                        <Text size="small" color={ui.muted}>
+                          {review.reviewer_name} · {formatDate(review.submit_date)}
+                        </Text>
+                      </Box>
+                    );
+                  })}
+                </Box>
+                {reviews.length > 2 && (
+                  <Button
+                    plain
+                    label={
+                      showAllReviews
+                        ? 'Show fewer reviews'
+                        : `Show all ${reviews.length} reviews`
+                    }
+                    onClick={() => setShowAllReviews((showAll) => !showAll)}
+                    style={{
+                      alignSelf: 'flex-start',
+                      color: ui.ink,
+                      textDecoration: 'underline',
+                      textUnderlineOffset: '3px',
+                    }}
+                  />
+                )}
+                {eligibility?.eligible && (
+                  <Box direction="row" justify="end" pad={{ top: 'small' }}>
+                    <ActionButton
+                      label="Write a review"
+                      onClick={() => setReviewFormOpen(true)}
+                      fixed
+                    />
+                  </Box>
+                )}
+              </Box>
+            )}
+          </Box>
+        </Layer>
+      )}
     </Box>
   );
 }
