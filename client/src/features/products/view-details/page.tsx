@@ -70,7 +70,7 @@ function ProductModal({
                 <Image
                   src={images[selectedImage] ?? images[0]}
                   fit="contain"
-                  alt={`Product Image ${selectedImage + 1}`}
+                  alt={`${product.product_name}, image ${selectedImage + 1} of ${images.length}`}
                 />
               </Box>
               {images.length > 1 && (
@@ -78,7 +78,8 @@ function ProductModal({
                   {images.map((image, index) => (
                     <Button
                       key={index}
-                      a11yTitle={`View image ${index + 1}`}
+                      a11yTitle={`View image ${index + 1} of ${images.length} for ${product.product_name}`}
+                      aria-pressed={selectedImage === index}
                       onClick={() => setSelectedImage(index)}
                       plain
                     >
@@ -96,7 +97,7 @@ function ProductModal({
                         <Image
                           src={image}
                           fit="cover"
-                          alt={`Product thumbnail ${index + 1}`}
+                          alt={`Thumbnail ${index + 1} of ${images.length} for ${product.product_name}`}
                         />
                       </Box>
                     </Button>
@@ -113,22 +114,22 @@ function ProductModal({
 
         <Box
           style={{ minWidth: 0 }}
-          pad={{ vertical: 'large', horizontal: 'large' }}
-          gap="medium"
+          pad="medium"
+          gap="small"
           justify="between"
         >
           <Box gap="small">
-            <Text style={tag}>{title}</Text>
             <Text
-              as="div"
+              as="h1"
+              margin="none"
               style={{
                 fontFamily: ui.serif,
-                fontSize: '30px',
+                fontSize: 'clamp(24px, 2vw, 30px)',
                 lineHeight: 1.2,
                 color: ui.ink,
               }}
             >
-              {product.product_name}
+              {title || product.product_name}
             </Text>
             {product.on_sale ? (
               <Box direction="row" gap="small" align="baseline" wrap>
@@ -143,7 +144,12 @@ function ProductModal({
               <Text size="large" color={ui.ink}>RRP: £{Number(product.price).toFixed(2)}</Text>
             )}
             <Box style={{ borderTop: `1px solid ${ui.line}` }} margin={{ vertical: 'xsmall' }} />
-            <Text color={ui.muted} style={{ lineHeight: 1.6 }}>
+            <Text
+              as="p"
+              margin="none"
+              color={ui.muted}
+              style={{ fontSize: '16px', lineHeight: 1.6, overflowWrap: 'anywhere' }}
+            >
               Description: {product.description}
             </Text>
             {categories.length > 0 && (

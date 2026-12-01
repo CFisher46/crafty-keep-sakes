@@ -289,7 +289,12 @@ export default function ProductReviews({ productId }: { productId: string }) {
       </Box>
 
       {reviewsOpen && (
-        <Layer modal onEsc={closeReviews} onClickOutside={closeReviews}>
+        <Layer
+          modal
+          aria-labelledby={reviewsHeadingId}
+          onEsc={closeReviews}
+          onClickOutside={closeReviews}
+        >
           <Box
             width={{ max: '760px', width: '90vw' }}
             height={{ max: '85vh' }}
