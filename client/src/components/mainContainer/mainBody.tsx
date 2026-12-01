@@ -5,7 +5,7 @@ import LandingPage from "../../features/landingPage/page";
 import Shop from "../../features/products/page";
 import ShoppingBasket from "../../features/basket/page";
 // import About from '../../pages/about/aboutUs';
-import Blog from '../../features/blog/page';
+import Blog, { BlogCreatePage } from '../../features/blog/page';
 import Profile from "../../features/profile/page";
 import Admin from "../../features/admin_tools/page";
 import Login from "../../components/login/login";
@@ -36,6 +36,15 @@ function MainBody() {
           <Route path="/Home" element={<LandingPage />} />
           {/* <Route path="/About" element={<About />} /> */}
           <Route path="/Blog" element={<Blog />} />
+          <Route
+            path="/Blog/create"
+            element={
+              <ProtectedRoute
+                element={<BlogCreatePage />}
+                requiredTypes={["Admin", "admin"]}
+              />
+            }
+          />
           <Route path="/Blog/:id" element={<Blog />} />
           <Route path="/Shop" element={<Shop />} />
           <Route path="/Basket" element={<ShoppingBasket />} />

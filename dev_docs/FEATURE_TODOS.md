@@ -167,7 +167,7 @@ Purpose: Document new/next features and improvements to ensure the requirements 
 
 ## Adhoc TODOs
 
--   [ ] Confirm the four supplied policy PDFs are approved before publishing and using the Terms & Conditions for customer registration.
+-   [ ] Confirm the four suppliedf policy PDFs are approved before publishing and using the Terms & Conditions for customer registration.
 
 -   [x] Need to add in some inline validations for email, telephone number and password character requirements under the createUser form.
     -   Admin create-user form checks email format, optional telephone format and password length/matching inline. Registration checks required names, email format and password length/matching inline before submitting.

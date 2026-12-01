@@ -164,6 +164,30 @@ describe('blog v2 routes', () => {
     });
   });
 
+  it('deduplicates inline images and omits markers from the generated summary', async () => {
+    const content = 'Opening [[blog-image:0:right]] text [[blog-image:0:left]] after image.';
+    mockedDbQuery
+      .mockResolvedValueOnce([{ insertId: 78 }])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([[{ id: 78 }]]);
+
+    const response = await request(app)
+      .post('/api/v2/blog/posts')
+      .set('Cookie', authCookie(1, 'admin'))
+      .send({
+        title: 'Post with inline image',
+        content,
+      });
+
+    expect(response.status).toBe(201);
+    expect(mockedDbQuery.mock.calls[0][1]).toEqual([
+      'Post with inline image',
+      'Opening text after image.',
+      'Opening [[blog-image:0:right]] text  after image.',
+      1,
+    ]);
+  });
+
   it('allows authenticated users to add a comment', async () => {
     mockedDbQuery.mockResolvedValueOnce([{ insertId: 21 }]);
 

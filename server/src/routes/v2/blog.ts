@@ -71,18 +71,37 @@ const isRecentPost = (createdAt?: string | null) => {
   return Date.now() - timestamp <= 1000 * 60 * 60 * 24 * 7;
 };
 
+const normalizeBlogImageMarkers = (content: string) => {
+  const placedImageIndexes = new Set<number>();
+
+  return content.replace(
+    /\[\[blog-image:(\d+):(left|right)\]\]/g,
+    (marker, imageIndex: string) => {
+      const index = Number(imageIndex);
+      if (placedImageIndexes.has(index)) return '';
+      placedImageIndexes.add(index);
+      return marker;
+    }
+  );
+};
+
 const normalizePostPayload = (body: BlogPostPayload | undefined) => {
   const title = String(body?.title ?? '').trim();
   const summary = String(body?.summary ?? '').trim();
-  const content = String(body?.content ?? '').trim();
+  const content = normalizeBlogImageMarkers(String(body?.content ?? '').trim());
 
   if (!title || !content) {
     throw new Error('Title and content are required');
   }
 
+  const textContent = content
+    .replace(/\[\[blog-image:\d+:(?:left|right)\]\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   return {
     title,
-    summary: summary || content.slice(0, 180),
+    summary: summary || textContent.slice(0, 180) || title,
     content,
   };
 };
