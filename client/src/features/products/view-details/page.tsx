@@ -46,17 +46,20 @@ function ProductModal({
     : [];
 
   return (
-    <Box background="white" style={{ position: 'relative' }}>
+    <Box background="white" style={{ position: 'relative', minWidth: 0 }}>
       {onClose && (
         <Box style={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
           <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ padding: 8 }} />
         </Box>
       )}
-      <Box direction="row" wrap>
+      <Box
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+        }}
+      >
         <Box
-          flex
-          basis="1/2"
-          style={{ minWidth: '280px' }}
+          style={{ minWidth: 0 }}
           background={ui.sand}
           pad="medium"
           gap="small"
@@ -109,9 +112,7 @@ function ProductModal({
         </Box>
 
         <Box
-          flex
-          basis="1/2"
-          style={{ minWidth: '280px' }}
+          style={{ minWidth: 0 }}
           pad={{ vertical: 'large', horizontal: 'large' }}
           gap="medium"
           justify="between"
