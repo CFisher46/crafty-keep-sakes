@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import ProductModal from './page';
 import { Product } from '../../../types';
 
@@ -52,8 +52,12 @@ describe('ProductModal', () => {
     const onAddToBasket = jest.fn();
     render(<ProductModal title="Tea Mug" values={product} onAddToBasket={onAddToBasket} />);
 
-    expect(screen.getByLabelText('Quantity for Tea Mug')).toHaveStyle({ textAlign: 'center' });
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Basket' }));
+    const productInfo = screen.getByRole('region', { name: 'Product information' });
+    expect(within(productInfo).getByText('Description: A mug')).toBeInTheDocument();
+    expect(within(productInfo).getByText('Kitchen')).toBeInTheDocument();
+    expect(within(productInfo).getByLabelText('Quantity for Tea Mug')).toHaveStyle({ textAlign: 'center' });
+    expect(within(productInfo).getByText('Total: £10.00')).toBeInTheDocument();
+    fireEvent.click(within(productInfo).getByRole('button', { name: 'Add to Basket' }));
 
     expect(onAddToBasket).toHaveBeenCalledWith(product, 1);
   });
