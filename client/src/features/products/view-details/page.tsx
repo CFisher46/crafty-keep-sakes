@@ -116,9 +116,8 @@ function ProductModal({
           style={{ minWidth: 0 }}
           pad="medium"
           gap="small"
-          justify="between"
         >
-          <Box gap="small">
+          <Box as="section" aria-label="Product information" gap="small">
             <Text
               as="h1"
               margin="none"
@@ -171,21 +170,25 @@ function ProductModal({
                 ))}
               </Box>
             )}
-          </Box>
 
-          {onAddToBasket && (
-            <Box gap="small">
-              <Text size="small">Quantity</Text>
-              <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
-              {parseQuantity(quantity) !== null && (
-                <Text>Total: £{((product.on_sale ? salePrice(product) : product.price) * (parseQuantity(quantity) ?? 0)).toFixed(2)}</Text>
-              )}
-              <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
-                const amount = parseQuantity(quantity);
-                if (amount !== null) onAddToBasket(product, amount);
-              }} />
-            </Box>
-          )}
+            {onAddToBasket && (
+              <Box
+                gap="small"
+                pad={{ top: 'small' }}
+                style={{ borderTop: `1px solid ${ui.line}` }}
+              >
+                <Text size="small">Quantity</Text>
+                <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
+                {parseQuantity(quantity) !== null && (
+                  <Text>Total: £{((product.on_sale ? salePrice(product) : product.price) * (parseQuantity(quantity) ?? 0)).toFixed(2)}</Text>
+                )}
+                <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
+                  const amount = parseQuantity(quantity);
+                  if (amount !== null) onAddToBasket(product, amount);
+                }} />
+              </Box>
+            )}
+          </Box>
         </Box>
       </Box>
       <ProductReviews key={String(product.id)} productId={String(product.id)} />
