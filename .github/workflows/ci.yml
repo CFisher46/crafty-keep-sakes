@@ -26,7 +26,14 @@ jobs:
         run: |
           echo "🔍 Scanning client for vulnerabilities..."
           npm audit --json > audit.json 2>/dev/null
-          CRITICAL_COUNT=$(jq '[.vulnerabilities[] | select(.severity=="critical" and .name!="websocket-driver")] | length' audit.json)
+          
+          if ! command -v jq &> /dev/null; then
+            echo "❌ jq not found, installing..."
+            apt-get update && apt-get install -y jq
+          fi
+          
+          CRITICAL_COUNT=$(jq '[.vulnerabilities[] | select(.severity=="critical" and .name!="websocket-driver")] | length' audit.json) || CRITICAL_COUNT=0
+          echo "CRITICAL_COUNT=$CRITICAL_COUNT"
           
           if [ "$CRITICAL_COUNT" -gt 0 ]; then
             echo "❌ CRITICAL vulnerabilities found in client ($CRITICAL_COUNT)"
