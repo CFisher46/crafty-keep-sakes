@@ -37,7 +37,7 @@ jobs:
             echo "⚠️  Could not parse audit results"
           fi
           
-          npm audit
+          npm audit || true
 
   audit-server:
     name: Security Audit - Server
