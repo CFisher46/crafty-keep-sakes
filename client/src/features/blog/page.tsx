@@ -894,6 +894,7 @@ export function BlogCreatePage() {
           gridTemplateColumns: '1fr 1fr',
           gap: '24px',
           alignItems: 'start',
+          position: 'relative',
         }}
       >
         {/* LEFT COLUMN: Editor */}
@@ -1036,13 +1037,13 @@ export function BlogCreatePage() {
         </Box>
 
         {/* RIGHT COLUMN: Live Preview */}
-        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '20px' }}>
+        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '80px', zIndex: 101, alignSelf: 'start' }}>
           <Text style={metaStyle}>Live preview</Text>
           <Box
             pad="medium"
             gap="small"
             background="white"
-            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: '80vh', overflowY: 'auto' }}
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: 'calc(100vh - 180px)', overflowY: 'auto', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
           >
             <Text
               as="h2"
