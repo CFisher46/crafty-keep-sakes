@@ -57,6 +57,7 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
           id: generateBlockId(),
           type: 'product',
           productId: 0,
+          productName: '',
           layout: 'card',
         };
         break;

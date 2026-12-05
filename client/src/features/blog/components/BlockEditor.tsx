@@ -75,7 +75,15 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
     onUpdate(updated);
   };
 
-  const blockTitle = block.type.charAt(0).toUpperCase() + block.type.slice(1);
+  const getBlockTitle = (): string => {
+    const baseTitle = block.type.charAt(0).toUpperCase() + block.type.slice(1);
+    if (block.type === 'product' && (block as ProductBlock).productName) {
+      return `${baseTitle}: ${(block as ProductBlock).productName}`;
+    }
+    return baseTitle;
+  };
+
+  const blockTitle = getBlockTitle();
 
   return (
     <Box
@@ -283,14 +291,23 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
               <FormField label="Select Product">
                 <Select
                   options={[
-                    { label: 'Select a product...', value: 0 },
+                    { label: 'Select a product...', value: 0, name: '' },
                     ...availableProducts.map((product) => ({
                       label: `${product.product_name}`,
                       value: product.id,
+                      name: product.product_name,
                     })),
                   ]}
                   value={(block as ProductBlock).productId}
-                  onChange={({ option }) => handleProductUpdate('productId', option?.value)}
+                  onChange={({ option }) => {
+                    const productBlock = block as ProductBlock;
+                    const updated: ProductBlock = {
+                      ...productBlock,
+                      productId: option?.value || 0,
+                      productName: option?.name || '',
+                    };
+                    onUpdate(updated);
+                  }}
                   valueKey={{ key: 'value', reduce: true }}
                 />
               </FormField>

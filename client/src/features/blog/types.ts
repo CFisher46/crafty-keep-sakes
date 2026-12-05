@@ -48,6 +48,7 @@ export interface ProductBlock {
   type: 'product';
   id: string;
   productId: number;
+  productName?: string;
   layout?: 'card' | 'inline';
 }
 
