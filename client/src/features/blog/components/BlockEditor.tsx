@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
 import {
+  Box,
+  Button,
+  FormField,
+  Text,
+  TextArea,
+  Select,
+} from 'grommet';
+import { FormClose } from 'grommet-icons';
+import {
   ContentBlock,
   ParagraphBlock,
   ImageBlock,
   QuoteBlock,
   GalleryBlock,
-  ImageLayout,
-  ImageSize,
 } from '../types';
 
 interface BlockEditorProps {
@@ -51,173 +58,175 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
     onUpdate(updated);
   };
 
+  const blockTitle = block.type.charAt(0).toUpperCase() + block.type.slice(1);
+
   return (
-    <div className="border border-gray-300 rounded-lg p-4 mb-4 bg-white">
-      <div className="flex justify-between items-center mb-3">
-        <button
+    <Box
+      border={{ color: 'light-3', side: 'all' }}
+      pad="medium"
+      margin={{ bottom: 'medium' }}
+      round="small"
+      background="white"
+    >
+      <Box
+        direction="row"
+        justify="between"
+        align="center"
+        margin={{ bottom: 'medium' }}
+      >
+        <Button
+          plain
           onClick={() => setIsExpanded(!isExpanded)}
-          className="flex items-center gap-2 font-semibold text-gray-700 hover:text-gray-900"
-        >
-          <span>{isExpanded ? '▼' : '▶'}</span>
-          {block.type.charAt(0).toUpperCase() + block.type.slice(1)} Block
-        </button>
-        <button
+          label={
+            <Box direction="row" gap="small" align="center">
+              <Text weight="bold">{blockTitle}</Text>
+              <Text size="small" color="text-weak">
+                {isExpanded ? '▼' : '▶'}
+              </Text>
+            </Box>
+          }
+        />
+        <Button
+          plain
+          icon={<FormClose />}
           onClick={onDelete}
-          className="text-red-600 hover:text-red-800 text-sm font-medium"
-        >
-          Delete
-        </button>
-      </div>
+          tip="Delete block"
+          color="status-error"
+        />
+      </Box>
 
       {isExpanded && (
-        <div className="space-y-4">
+        <Box gap="medium">
           {block.type === 'paragraph' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Content
-              </label>
-              <textarea
+            <FormField label="Content">
+              <TextArea
                 value={(block as ParagraphBlock).text}
                 onChange={(e) => handleParagraphUpdate(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                rows={4}
                 placeholder="Enter paragraph text..."
+                rows={4}
               />
-            </div>
+            </FormField>
           )}
 
           {block.type === 'image' && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image
-                </label>
-                <select
+            <Box gap="medium">
+              <FormField label="Image">
+                <Select
+                  options={availableImages.map((img, idx) => ({
+                    label: img.alt || `Image ${idx + 1}`,
+                    value: idx,
+                  }))}
                   value={(block as ImageBlock).imageIndex}
-                  onChange={(e) => handleImageUpdate('imageIndex', Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select an image...</option>
-                  {availableImages.map((img, idx) => (
-                    <option key={idx} value={idx}>
-                      {img.alt || `Image ${idx + 1}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  onChange={({ option }) => handleImageUpdate('imageIndex', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Layout
-                </label>
-                <select
+              <FormField label="Layout">
+                <Select
+                  options={[
+                    { label: 'Left aligned', value: 'left' },
+                    { label: 'Right aligned', value: 'right' },
+                    { label: 'Centered', value: 'center' },
+                    { label: 'Full width', value: 'full-width' },
+                  ]}
                   value={(block as ImageBlock).layout}
-                  onChange={(e) =>
-                    handleImageUpdate('layout', e.target.value as ImageLayout)
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="left">Left aligned</option>
-                  <option value="right">Right aligned</option>
-                  <option value="full-width">Full width</option>
-                  <option value="center">Centered</option>
-                </select>
-              </div>
+                  onChange={({ option }) => handleImageUpdate('layout', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Size
-                </label>
-                <select
+              <FormField label="Size">
+                <Select
+                  options={[
+                    { label: 'Small', value: 'small' },
+                    { label: 'Medium', value: 'medium' },
+                    { label: 'Large', value: 'large' },
+                  ]}
                   value={(block as ImageBlock).size}
-                  onChange={(e) =>
-                    handleImageUpdate('size', e.target.value as ImageSize)
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="small">Small</option>
-                  <option value="medium">Medium</option>
-                  <option value="large">Large</option>
-                </select>
-              </div>
+                  onChange={({ option }) => handleImageUpdate('size', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Caption
-                </label>
+              <FormField label="Caption (optional)">
                 <input
                   type="text"
                   value={(block as ImageBlock).caption || ''}
                   onChange={(e) => handleImageUpdate('caption', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Add a caption..."
+                  style={{
+                    padding: '8px 12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px',
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                  }}
                 />
-              </div>
-            </div>
+              </FormField>
+            </Box>
           )}
 
           {block.type === 'quote' && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Quote Text
-                </label>
-                <textarea
+            <Box gap="medium">
+              <FormField label="Quote Text">
+                <TextArea
                   value={(block as QuoteBlock).text}
                   onChange={(e) => handleQuoteUpdate('text', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                  rows={3}
                   placeholder="Enter quote..."
+                  rows={3}
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Attribution (optional)
-                </label>
+              <FormField label="Attribution (optional)">
                 <input
                   type="text"
                   value={(block as QuoteBlock).author || ''}
                   onChange={(e) => handleQuoteUpdate('author', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Who said this?"
+                  style={{
+                    padding: '8px 12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px',
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                  }}
                 />
-              </div>
-            </div>
+              </FormField>
+            </Box>
           )}
 
           {block.type === 'divider' && (
-            <div className="text-sm text-gray-600">
-              This block adds a visual separator. No configuration needed.
-            </div>
+            <Box pad="medium" background="light-2" round="small">
+              <Text size="small" color="text-weak">
+                This block adds a visual separator. No configuration needed.
+              </Text>
+            </Box>
           )}
 
           {block.type === 'gallery' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-3">
-                Select Images for Gallery
-              </label>
-              <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 rounded-md p-3">
+            <FormField label="Select Images for Gallery">
+              <Box gap="small" pad="small" border={{ color: 'light-3' }} round="small">
                 {availableImages.length === 0 ? (
-                  <p className="text-gray-500 text-sm">No images available</p>
+                  <Text size="small" color="text-weak">No images available</Text>
                 ) : (
                   availableImages.map((img, idx) => (
-                    <label key={idx} className="flex items-center gap-2">
+                    <label key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
                         type="checkbox"
                         checked={((block as GalleryBlock).imageIndexes || []).includes(idx)}
                         onChange={() => toggleGalleryImage(idx)}
-                        className="w-4 h-4"
+                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                       />
-                      <span className="text-sm">{img.alt || `Image ${idx + 1}`}</span>
+                      <Text size="small">{img.alt || `Image ${idx + 1}`}</Text>
                     </label>
                   ))
                 )}
-              </div>
-            </div>
+              </Box>
+            </FormField>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 };

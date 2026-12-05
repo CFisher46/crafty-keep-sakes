@@ -1,5 +1,6 @@
 import React from 'react';
-import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ImageSize, ImageLayout } from '../types';
+import { Box, Image, Text } from 'grommet';
+import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ImageSize } from '../types';
 
 interface BlockRendererProps {
   block: ContentBlock;
@@ -8,29 +9,19 @@ interface BlockRendererProps {
 
 const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
   const sizeMap: Record<ImageSize, { width: string; height: string }> = {
-    small: { width: 'max-w-xs', height: 'h-auto' },
-    medium: { width: 'max-w-md', height: 'h-auto' },
-    large: { width: 'max-w-2xl', height: 'h-auto' },
+    small: { width: '200px', height: 'auto' },
+    medium: { width: '320px', height: 'auto' },
+    large: { width: '500px', height: 'auto' },
   };
   return sizeMap[size];
-};
-
-const getLayoutClasses = (layout: ImageLayout): string => {
-  const layoutMap: Record<ImageLayout, string> = {
-    left: 'float-left mr-4 mb-4',
-    right: 'float-right ml-4 mb-4',
-    'full-width': 'w-full mb-4',
-    center: 'mx-auto mb-4',
-  };
-  return layoutMap[layout];
 };
 
 export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) => {
   if (block.type === 'paragraph') {
     return (
-      <p className="text-gray-800 leading-relaxed mb-4">
+      <Text as="p" margin={{ vertical: 'medium' }}>
         {(block as ParagraphBlock).text}
-      </p>
+      </Text>
     );
   }
 
@@ -40,39 +31,56 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
 
     if (!image) return null;
 
-    const sizeClasses = getSizeClasses(imageBlock.size);
-    const layoutClasses = getLayoutClasses(imageBlock.layout);
+    const sizeConfig = getSizeClasses(imageBlock.size);
+    const isFullWidth = imageBlock.layout === 'full-width';
+    const isCentered = imageBlock.layout === 'center';
 
     return (
-      <figure className={`${layoutClasses} ${sizeClasses.width}`}>
-        <img
+      <Box
+        margin={{ vertical: 'medium' }}
+        align={isCentered ? 'center' : 'start'}
+      >
+        <Image
           src={image.url}
           alt={image.alt}
-          className={`${sizeClasses.width} ${sizeClasses.height} rounded-lg`}
+          style={{
+            width: isFullWidth ? '100%' : sizeConfig.width,
+            height: 'auto',
+            borderRadius: '4px',
+          }}
         />
         {imageBlock.caption && (
-          <figcaption className="text-sm text-gray-600 italic mt-2">
+          <Text size="small" color="text-weak" margin={{ top: 'small' }}>
             {imageBlock.caption}
-          </figcaption>
+          </Text>
         )}
-      </figure>
+      </Box>
     );
   }
 
   if (block.type === 'quote') {
     const quoteBlock = block as QuoteBlock;
     return (
-      <blockquote className="border-l-4 border-blue-500 pl-4 py-2 my-4 bg-gray-50 italic text-gray-700">
-        <p className="mb-2">"{quoteBlock.text}"</p>
+      <Box
+        border={{ color: 'accent-1', side: 'left', size: 'medium' }}
+        pad={{ left: 'medium' }}
+        margin={{ vertical: 'medium' }}
+        background="light-2"
+      >
+        <Text as="p" style={{ fontStyle: 'italic' }}>
+          "{quoteBlock.text}"
+        </Text>
         {quoteBlock.author && (
-          <p className="text-sm text-gray-600">— {quoteBlock.author}</p>
+          <Text size="small" color="text-weak" margin={{ top: 'small' }}>
+            — {quoteBlock.author}
+          </Text>
         )}
-      </blockquote>
+      </Box>
     );
   }
 
   if (block.type === 'divider') {
-    return <hr className="my-6 border-gray-300" />;
+    return <Box height="2px" background="light-3" margin={{ vertical: 'medium' }} />;
   }
 
   if (block.type === 'gallery') {
@@ -84,17 +92,23 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     if (galleryImages.length === 0) return null;
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-6">
+      <Box
+        gap="medium"
+        margin={{ vertical: 'medium' }}
+        direction="row"
+        wrap
+      >
         {galleryImages.map((img, idx) => (
-          <div key={idx} className="rounded-lg overflow-hidden">
-            <img
+          <Box key={idx} width="200px" height="200px" overflow="hidden" round="small">
+            <Image
               src={img.url}
               alt={img.alt}
-              className="w-full h-48 object-cover hover:opacity-90 transition-opacity"
+              fit="cover"
+              style={{ width: '100%', height: '100%' }}
             />
-          </div>
+          </Box>
         ))}
-      </div>
+      </Box>
     );
   }
 

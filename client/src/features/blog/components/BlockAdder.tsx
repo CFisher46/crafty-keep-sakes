@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { Box, Button, Text } from 'grommet';
 import { ContentBlock, generateBlockId } from '../types';
+import { buttonStyles } from '../../../helpers/formatting';
 
 interface BlockAdderProps {
   onAddBlock: (block: ContentBlock) => void;
@@ -58,60 +60,53 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
     setIsOpen(false);
   };
 
+  const blockButtons = [
+    { type: 'paragraph' as const, label: 'Paragraph', icon: '¶' },
+    { type: 'image' as const, label: 'Image', icon: '🖼' },
+    { type: 'quote' as const, label: 'Quote', icon: '❝' },
+    { type: 'divider' as const, label: 'Divider', icon: '─' },
+    { type: 'gallery' as const, label: 'Gallery', icon: '🎨' },
+  ];
+
   return (
-    <div className="mb-4">
+    <Box margin={{ bottom: 'medium' }}>
       {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors"
-        >
-          + Add Block
-        </button>
+        <Box width="100%">
+          <Button
+            label="+ Add Content Block"
+            onClick={() => setIsOpen(true)}
+            style={buttonStyles.default}
+          />
+        </Box>
       )}
 
       {isOpen && (
-        <div className="bg-gray-50 border border-gray-300 rounded-lg p-4">
-          <p className="text-sm font-semibold text-gray-700 mb-3">Add a block:</p>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-            <button
-              onClick={() => addBlock('paragraph')}
-              className="px-3 py-2 bg-white border border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 text-sm font-medium transition-colors"
-            >
-              ¶ Paragraph
-            </button>
-            <button
-              onClick={() => addBlock('image')}
-              className="px-3 py-2 bg-white border border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 text-sm font-medium transition-colors"
-            >
-              🖼 Image
-            </button>
-            <button
-              onClick={() => addBlock('quote')}
-              className="px-3 py-2 bg-white border border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 text-sm font-medium transition-colors"
-            >
-              ❝ Quote
-            </button>
-            <button
-              onClick={() => addBlock('divider')}
-              className="px-3 py-2 bg-white border border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 text-sm font-medium transition-colors"
-            >
-              ─ Divider
-            </button>
-            <button
-              onClick={() => addBlock('gallery')}
-              className="px-3 py-2 bg-white border border-gray-300 rounded hover:border-blue-500 hover:bg-blue-50 text-sm font-medium transition-colors"
-            >
-              🎨 Gallery
-            </button>
-          </div>
-          <button
+        <Box
+          border={{ color: 'light-3', side: 'all' }}
+          pad="medium"
+          round="small"
+          background="light-1"
+        >
+          <Text weight="bold" margin={{ bottom: 'small' }}>
+            Select a block type:
+          </Text>
+          <Box direction="row" wrap gap="small" margin={{ bottom: 'medium' }}>
+            {blockButtons.map(({ type, label, icon }) => (
+              <Button
+                key={type}
+                label={`${icon} ${label}`}
+                onClick={() => addBlock(type)}
+                plain
+              />
+            ))}
+          </Box>
+          <Button
+            label="Cancel"
             onClick={() => setIsOpen(false)}
-            className="mt-3 w-full px-3 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm font-medium transition-colors"
-          >
-            Cancel
-          </button>
-        </div>
+            plain
+          />
+        </Box>
       )}
-    </div>
+    </Box>
   );
 };
