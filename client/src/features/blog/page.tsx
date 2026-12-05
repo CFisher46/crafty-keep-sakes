@@ -715,11 +715,40 @@ export function BlogCreatePage() {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [availableProducts, setAvailableProducts] = useState<Array<{ id: number; product_name: string; image_url?: string }>>([]);
 
   useEffect(() => {
     const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
     return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
   }, [selectedImages]);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await fetch(buildApiUrl('products', ''), {
+          method: 'GET',
+          credentials: 'include',
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            setAvailableProducts(
+              data.map((product: any) => ({
+                id: parseInt(product.id),
+                product_name: product.product_name,
+                image_url: product.images ? JSON.parse(product.images)?.[0]?.image_url : undefined,
+              }))
+            );
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch products:', err);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   const handleAddBlock = (newBlock: ContentBlock) => {
     setBlocks((current) => [...current, newBlock]);
@@ -905,6 +934,7 @@ export function BlogCreatePage() {
                     onDelete={() => handleDeleteBlock(block.id)}
                     availableImages={availableImages}
                     allBlocks={blocks}
+                    availableProducts={availableProducts}
                   />
                 ))}
               </div>

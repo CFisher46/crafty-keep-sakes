@@ -22,7 +22,7 @@ interface BlockEditorProps {
   onDelete: () => void;
   availableImages: Array<{ url: string; alt: string }>;
   allBlocks?: ContentBlock[];
-  availableProducts?: Array<{ id: number; name: string; image_url?: string }>;
+  availableProducts?: Array<{ id: number; product_name: string; image_url?: string }>;
 }
 
 export const BlockEditor: React.FC<BlockEditorProps> = ({
@@ -157,7 +157,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   options={[
                     { label: 'None', value: '' },
                     ...availableProducts.map((product) => ({
-                      label: `${product.name}`,
+                      label: `${product.product_name}`,
                       value: product.id.toString(),
                     })),
                   ]}
