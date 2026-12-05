@@ -36,34 +36,33 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     const isCentered = imageBlock.layout === 'center';
     const isFloated = imageBlock.layout === 'left' || imageBlock.layout === 'right';
 
-    // For floated images, use a plain div to avoid Grommet interference
+    // For floated images, use a wider wrapper to allow float positioning
     if (isFloated) {
-      const floatStyle: React.CSSProperties = {
-        float: imageBlock.layout as 'left' | 'right',
-        width: 'fit-content',
-        marginTop: '0',
-        marginBottom: '16px',
-        marginRight: imageBlock.layout === 'left' ? '16px' : '0',
-        marginLeft: imageBlock.layout === 'right' ? '16px' : '0',
-      };
-
       return (
-        <div style={floatStyle}>
-          <Image
-            src={image.url}
-            alt={image.alt}
+        <div style={{ display: 'flow-root', marginTop: '0', marginBottom: '16px' }}>
+          <div
             style={{
-              width: sizeConfig.width,
-              height: 'auto',
-              borderRadius: '4px',
-              display: 'block',
+              float: imageBlock.layout as 'left' | 'right',
+              marginRight: imageBlock.layout === 'left' ? '16px' : '0',
+              marginLeft: imageBlock.layout === 'right' ? '16px' : '0',
             }}
-          />
-          {imageBlock.caption && (
-            <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
-              {imageBlock.caption}
-            </Text>
-          )}
+          >
+            <Image
+              src={image.url}
+              alt={image.alt}
+              style={{
+                width: sizeConfig.width,
+                height: 'auto',
+                borderRadius: '4px',
+                display: 'block',
+              }}
+            />
+            {imageBlock.caption && (
+              <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
+                {imageBlock.caption}
+              </Text>
+            )}
+          </div>
         </div>
       );
     }
