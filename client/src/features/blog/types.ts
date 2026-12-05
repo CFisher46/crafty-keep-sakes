@@ -4,10 +4,13 @@ export type BlockType = 'paragraph' | 'image' | 'quote' | 'divider' | 'gallery';
 export type ImageLayout = 'left' | 'right' | 'center' | 'full-width';
 export type ImageSize = 'small' | 'medium' | 'large';
 
+export type ParagraphLayout = 'block' | 'float-left' | 'float-right';
+
 export interface ParagraphBlock {
   type: 'paragraph';
   id: string;
   text: string;
+  layout?: ParagraphLayout;
 }
 
 export interface ImageBlock {

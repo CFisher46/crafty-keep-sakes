@@ -31,9 +31,16 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
-  const handleParagraphUpdate = (text: string) => {
-    const updated = { ...block, text } as ParagraphBlock;
-    onUpdate(updated);
+  const handleParagraphUpdate = (fieldOrText: string | keyof ParagraphBlock, value?: any) => {
+    if (typeof fieldOrText === 'string' && value !== undefined) {
+      // Handle field update (e.g., layout)
+      const updated = { ...block, [fieldOrText]: value } as ParagraphBlock;
+      onUpdate(updated);
+    } else {
+      // Handle text update (backward compatibility)
+      const updated = { ...block, text: fieldOrText } as ParagraphBlock;
+      onUpdate(updated);
+    }
   };
 
   const handleImageUpdate = (field: keyof ImageBlock, value: any) => {
@@ -98,14 +105,28 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
       {isExpanded && (
         <Box gap="medium">
           {block.type === 'paragraph' && (
-            <FormField label="Content">
-              <TextArea
-                value={(block as ParagraphBlock).text}
-                onChange={(e) => handleParagraphUpdate(e.target.value)}
-                placeholder="Enter paragraph text..."
-                rows={4}
-              />
-            </FormField>
+            <Box gap="medium">
+              <FormField label="Content">
+                <TextArea
+                  value={(block as ParagraphBlock).text}
+                  onChange={(e) => handleParagraphUpdate(e.target.value)}
+                  placeholder="Enter paragraph text..."
+                  rows={4}
+                />
+              </FormField>
+              <FormField label="Layout">
+                <Select
+                  options={[
+                    { label: 'Block (Full Width)', value: 'block' },
+                    { label: 'Float Left (Next to Image)', value: 'float-left' },
+                    { label: 'Float Right (Next to Image)', value: 'float-right' },
+                  ]}
+                  value={(block as ParagraphBlock).layout || 'block'}
+                  onChange={({ option }) => handleParagraphUpdate('layout', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
+            </Box>
           )}
 
           {block.type === 'image' && (

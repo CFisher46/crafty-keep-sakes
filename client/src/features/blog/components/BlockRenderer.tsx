@@ -18,9 +18,31 @@ const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
 
 export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) => {
   if (block.type === 'paragraph') {
+    const paraBlock = block as ParagraphBlock;
+    const layout = paraBlock.layout || 'block';
+
+    if (layout === 'float-left' || layout === 'float-right') {
+      return (
+        <div style={{ display: 'flow-root', marginTop: '0', marginBottom: '16px' }}>
+          <div
+            style={{
+              float: layout === 'float-left' ? 'left' : 'right',
+              marginRight: layout === 'float-left' ? '16px' : '0',
+              marginLeft: layout === 'float-right' ? '16px' : '0',
+              maxWidth: '45%',
+            }}
+          >
+            <Text as="p" margin={{ vertical: '0' }}>
+              {paraBlock.text}
+            </Text>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <Text as="p" margin={{ vertical: 'medium' }}>
-        {(block as ParagraphBlock).text}
+        {paraBlock.text}
       </Text>
     );
   }
