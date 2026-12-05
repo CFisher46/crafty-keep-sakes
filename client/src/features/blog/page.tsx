@@ -3,18 +3,19 @@ import {
   Box,
   FormField,
   Text,
-  TextArea,
   TextInput,
   Image,
   Layer,
 } from 'grommet';
 import { useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { RootState } from '../../store';
 import { buildApiUrl } from '../../api/apiPath';
 import { ui } from '../../helpers/theme';
 import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
+import { BlockEditor, BlockAdder, ComposedBlockRenderer } from './components';
+import { ContentBlock } from './types';
 
 type BlogImage = {
   id?: number;
@@ -54,6 +55,42 @@ const metaStyle = {
   textTransform: 'uppercase' as const,
   color: ui.muted,
 };
+
+type BlogContentPart =
+  | { type: 'text'; value: string }
+  | { type: 'image'; imageIndex: number; alignment: 'left' | 'right' };
+
+const parseBlogContent = (content: string): BlogContentPart[] => {
+  const parts: BlogContentPart[] = [];
+  const markerPattern = /\[\[blog-image:(\d+):(left|right)\]\]/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = markerPattern.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', value: content.slice(lastIndex, match.index) });
+    }
+    parts.push({
+      type: 'image',
+      imageIndex: Number(match[1]),
+      alignment: match[2] === 'left' ? 'left' : 'right',
+    });
+    lastIndex = markerPattern.lastIndex;
+  }
+
+  if (lastIndex < content.length || parts.length === 0) {
+    parts.push({ type: 'text', value: content.slice(lastIndex) });
+  }
+
+  return parts;
+};
+
+const getPlacedImageIndexes = (content: string) =>
+  new Set(
+    parseBlogContent(content)
+      .filter((part): part is Extract<BlogContentPart, { type: 'image' }> => part.type === 'image')
+      .map((part) => part.imageIndex)
+  );
 
 function NewBadge() {
   return (
@@ -185,6 +222,87 @@ function BlogTile({
   );
 }
 
+function BlogContentBody({
+  content,
+  images,
+  title,
+  onImageClick,
+}: {
+  content: string;
+  images: Array<{ image_url: string }>;
+  title: string;
+  onImageClick?: (imageUrl: string) => void;
+}) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return (
+    <div
+      style={{
+        display: isMobile ? 'block' : 'grid',
+        gridTemplateColumns: isMobile ? undefined : '1fr 320px 1fr',
+        gap: isMobile ? '1rem' : '1.5rem 1rem',
+        lineHeight: 1.8,
+        whiteSpace: 'pre-wrap',
+        color: ui.ink,
+      }}
+    >
+      {parseBlogContent(content).map((part, partIndex) => {
+        if (part.type === 'text') {
+          return (
+            <span
+              key={`text-${partIndex}`}
+              style={{
+                gridColumn: isMobile ? undefined : '1 / -1',
+              }}
+            >
+              {part.value}
+            </span>
+          );
+        }
+
+        const image = images[part.imageIndex];
+        if (!image?.image_url) {
+          return <span key={`image-missing-${partIndex}`}>[Image {part.imageIndex + 1}]</span>;
+        }
+
+        const isLeft = part.alignment === 'left';
+
+        return (
+          <img
+            key={`image-${partIndex}`}
+            src={image.image_url}
+            alt={`${title}, inline illustration ${part.imageIndex + 1}`}
+            onClick={onImageClick ? () => onImageClick(image.image_url) : undefined}
+            style={{
+              gridColumn: isMobile ? undefined : (isLeft ? '1 / 2' : '3 / 4'),
+              gridRow: isMobile ? undefined : 'auto / span 3',
+              width: isMobile ? '100%' : '100%',
+              maxWidth: isMobile ? '100%' : '320px',
+              height: 'auto',
+              borderRadius: '4px',
+              alignSelf: 'start',
+              cursor: onImageClick ? 'pointer' : undefined,
+              margin: isMobile ? '1rem 0' : '0',
+              display: 'block',
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 const emptyPostForm = {
   title: '',
   summary: '',
@@ -200,11 +318,8 @@ function BlogPage() {
 
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(false);
-  const [postForm, setPostForm] = useState(emptyPostForm);
-  const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -213,6 +328,12 @@ function BlogPage() {
     () => posts.find((post) => post.id === selectedPostId) ?? null,
     [posts, selectedPostId]
   );
+  const inlineImageIndexes = getPlacedImageIndexes(selectedPost?.content ?? '');
+  const bottomImages = selectedPost
+    ? selectedPost.images
+        .map((image, index) => ({ image, index }))
+        .filter(({ index }) => !inlineImageIndexes.has(index))
+    : [];
 
   const loadPosts = async () => {
     setLoading(true);
@@ -281,46 +402,6 @@ function BlogPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPost, isLoggedIn]);
 
-  const handleCreatePost = async () => {
-    if (!postForm.title.trim() || !postForm.content.trim()) {
-      setError('Title and content are required');
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      const formData = new FormData();
-      formData.append('title', postForm.title.trim());
-      formData.append('summary', postForm.summary.trim());
-      formData.append('content', postForm.content.trim());
-
-      selectedImages.forEach((image) => formData.append('images', image));
-
-      const response = await fetch(buildApiUrl('blog', '/posts'), {
-        method: 'POST',
-        credentials: 'include',
-        body: formData,
-      });
-
-      const payload = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(payload?.error || 'Unable to create blog post');
-      }
-
-      setPostForm(emptyPostForm);
-      setSelectedImages([]);
-      setShowCreateModal(false);
-      await loadPosts();
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to create blog post');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleCommentSubmit = async (postId: number) => {
     const draft = (commentDrafts[postId] || '').trim();
     if (!draft) {
@@ -387,7 +468,6 @@ function BlogPage() {
 
   const pageTitle = useMemo(() => (isAdmin ? 'Blog admin' : 'Blog'), [isAdmin]);
   const openImageModal = (imageUrl: string) => setEnlargedImage(imageUrl);
-
   return (
     <Box pad="xsmall" gap="medium">
       {enlargedImage && (
@@ -451,27 +531,32 @@ function BlogPage() {
               )}
             </Box>
 
-            {selectedPost.images?.length > 0 && (
+            {bottomImages.length > 0 && (
               <Box
                 height="medium"
                 overflow="hidden"
                 background={ui.sand}
-                onClick={() => openImageModal(selectedPost.images[0].image_url)}
+                onClick={() => openImageModal(bottomImages[0].image.image_url)}
                 style={{ cursor: 'pointer', borderRadius: '2px' }}
               >
                 <Image
-                  src={selectedPost.images[0].image_url}
-                  alt={`${selectedPost.title} image 1`}
+                  src={bottomImages[0].image.image_url}
+                  alt={`${selectedPost.title} image ${bottomImages[0].index + 1}`}
                   fit="cover"
                 />
               </Box>
             )}
 
-            <Text style={{ lineHeight: 1.8, whiteSpace: 'pre-wrap', color: ui.ink }}>{selectedPost.content}</Text>
+            <BlogContentBody
+              content={selectedPost.content}
+              images={selectedPost.images}
+              title={selectedPost.title}
+              onImageClick={openImageModal}
+            />
 
-            {selectedPost.images?.length > 1 && (
+            {bottomImages.length > 1 && (
               <Box direction="row" wrap gap="xsmall" align="center">
-                {selectedPost.images.slice(1).map((image, index) => (
+                {bottomImages.slice(1).map(({ image, index }) => (
                   <Box
                     key={`${image.image_url}-${index}`}
                     width="96px"
@@ -482,7 +567,7 @@ function BlogPage() {
                   >
                     <Image
                       src={image.image_url}
-                      alt={`${selectedPost.title} image ${index + 2}`}
+                      alt={`${selectedPost.title} image ${index + 1}`}
                       fit="cover"
                       style={{ width: '100%', height: '100%', display: 'block' }}
                     />
@@ -568,75 +653,8 @@ function BlogPage() {
 
           {isAdmin && (
             <Box align="start">
-              <ActionButton label="Create blog post" fixed onClick={() => setShowCreateModal(true)} />
+              <ActionButton label="Create blog post" fixed onClick={() => navigate('/Blog/create')} />
             </Box>
-          )}
-
-          {showCreateModal && (
-            <Layer
-              onEsc={() => setShowCreateModal(false)}
-              onClickOutside={() => setShowCreateModal(false)}
-              position="center"
-            >
-              <Box pad="medium" width="large" gap="small">
-                <Text size="large" weight="bold">Create a new blog post</Text>
-
-                <FormField label="Title">
-                  <TextInput
-                    value={postForm.title}
-                    onChange={(event) => setPostForm((current) => ({ ...current, title: event.target.value }))}
-                  />
-                </FormField>
-
-                <FormField label="Summary">
-                  <TextInput
-                    value={postForm.summary}
-                    onChange={(event) => setPostForm((current) => ({ ...current, summary: event.target.value }))}
-                  />
-                </FormField>
-
-                <FormField label="Content">
-                  <TextArea
-                    value={postForm.content}
-                    onChange={(event) => setPostForm((current) => ({ ...current, content: event.target.value }))}
-                    rows={6}
-                  />
-                </FormField>
-
-                <FormField label="Images">
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    onChange={(event) => {
-                      const nextFiles = Array.from(event.target.files || []);
-                      setSelectedImages((current) => [...current, ...nextFiles]);
-                      event.target.value = '';
-                    }}
-                  />
-                  {selectedImages.length > 0 && (
-                    <Box pad={{ top: 'xsmall' }} gap="xxsmall">
-                      <Text size="small" weight="bold">Selected images ({selectedImages.length})</Text>
-                      {selectedImages.map((image, index) => (
-                        <Text key={`${image.name}-${index}`} size="small" color="dark-3">
-                          • {image.name}
-                        </Text>
-                      ))}
-                    </Box>
-                  )}
-                </FormField>
-
-                <Box direction="row" gap="small" justify="end">
-                  <ActionButton label="Cancel" secondary fixed onClick={() => setShowCreateModal(false)} />
-                  <ActionButton
-                    label={submitting ? 'Publishing...' : 'Publish blog post'}
-                    fixed
-                    disabled={submitting}
-                    onClick={handleCreatePost}
-                  />
-                </Box>
-              </Box>
-            </Layer>
           )}
 
           {loading ? (
@@ -666,6 +684,333 @@ function BlogPage() {
           )}
         </Box>
       )}
+    </Box>
+  );
+}
+
+export function BlogCreatePage() {
+  const navigate = useNavigate();
+  const isAdmin = useSelector((state: RootState) =>
+    state.auth.user?.type?.toLowerCase() === 'admin'
+  );
+  const [postForm, setPostForm] = useState(emptyPostForm);
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [blocks, setBlocks] = useState<ContentBlock[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [availableProducts, setAvailableProducts] = useState<Array<{ 
+    id: number; 
+    product_name: string; 
+    price: number; 
+    image_url?: string;
+    on_sale?: boolean;
+    sale_percent?: number;
+  }>>([]);
+
+  useEffect(() => {
+    const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
+    return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
+  }, [selectedImages]);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        console.log('Fetching products from:', buildApiUrl('products', ''));
+        const response = await fetch(buildApiUrl('products', ''), {
+          method: 'GET',
+          credentials: 'include',
+        });
+
+        console.log('Products response status:', response.status);
+        const data = await response.json();
+        console.log('Products response data:', data);
+
+        // The API returns data as a JSON string, so we need to parse it
+        let productsList = [];
+        if (typeof data.data === 'string') {
+          productsList = JSON.parse(data.data);
+        } else if (Array.isArray(data.data)) {
+          productsList = data.data;
+        }
+
+        if (Array.isArray(productsList) && productsList.length > 0) {
+          console.log('Processing products, count:', productsList.length);
+          const processed = productsList.map((product: any) => {
+            let imageUrl: string | undefined = undefined;
+            if (product.images) {
+              try {
+                const imageArray = typeof product.images === 'string' ? JSON.parse(product.images) : product.images;
+                if (Array.isArray(imageArray) && imageArray.length > 0) {
+                  imageUrl = imageArray[0];
+                }
+              } catch (e) {
+                console.error('Failed to parse images for product', product.id, e);
+              }
+            }
+            return {
+              id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
+              product_name: product.product_name,
+              price: product.price || 0,
+              image_url: imageUrl,
+              on_sale: product.on_sale || false,
+              sale_percent: product.sale_percent || 0,
+            };
+          });
+          console.log('Processed products:', processed);
+          setAvailableProducts(processed);
+        } else {
+          console.log('No products found in response');
+        }
+      } catch (err) {
+        console.error('Failed to fetch products:', err);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  const handleAddBlock = (newBlock: ContentBlock) => {
+    setBlocks((current) => [...current, newBlock]);
+  };
+
+  const handleUpdateBlock = (blockId: string, updatedBlock: ContentBlock) => {
+    setBlocks((current) =>
+      current.map((block) => (block.id === blockId ? updatedBlock : block))
+    );
+  };
+
+  const handleDeleteBlock = (blockId: string) => {
+    setBlocks((current) => current.filter((block) => block.id !== blockId));
+  };
+
+  const handleCreatePost = async () => {
+    if (!postForm.title.trim()) {
+      setError('Title is required');
+      return;
+    }
+
+    if (blocks.length === 0) {
+      setError('Please add at least one content block');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('title', postForm.title.trim());
+      formData.append('summary', postForm.summary.trim());
+      formData.append('blocks', JSON.stringify(blocks));
+      selectedImages.forEach((image) => formData.append('images', image));
+
+      const response = await fetch(buildApiUrl('blog', '/posts'), {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(payload?.error || 'Unable to create blog post');
+      }
+
+      navigate('/Blog', { replace: true });
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to create blog post');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const availableImages = selectedImages.map((image) => ({
+    url: URL.createObjectURL(image),
+    alt: image.name,
+  }));
+
+  if (!isAdmin) {
+    return <Navigate to="/Blog" replace />;
+  }
+
+  return (
+    <Box
+      gap="medium"
+      width={{ max: '1600px' }}
+      alignSelf="center"
+      fill="horizontal"
+    >
+      <Box gap="small">
+        <Box alignSelf="start">
+          <ActionButton
+            label="Back to all blogs"
+            secondary
+            fixed
+            onClick={() => navigate('/Blog')}
+          />
+        </Box>
+        <Box gap="xxsmall">
+          <Text style={metaStyle}>The journal</Text>
+          <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+            Create a new blog post
+          </Text>
+        </Box>
+      </Box>
+
+      {error && (
+        <Box pad="small" background="status-error" style={{ borderRadius: '2px' }}>
+          <Text color="white">{error}</Text>
+        </Box>
+      )}
+
+      {/* Two-column layout: Editor (left) | Preview (right) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '24px',
+          alignItems: 'start',
+          position: 'relative',
+        }}
+      >
+        {/* LEFT COLUMN: Editor */}
+        <Box gap="medium">
+          {/* Image Manager Section */}
+          <Box
+            as="section"
+            aria-label="Image browser"
+            pad="medium"
+            gap="small"
+            background="white"
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+          >
+            <Text style={metaStyle}>Image browser</Text>
+            <FormField label="Images" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                aria-label="Blog post images"
+                onChange={(event) => {
+                  const nextFiles = Array.from(event.target.files || []);
+                  setSelectedImages((current) => [...current, ...nextFiles]);
+                  event.target.value = '';
+                }}
+              />
+              {selectedImages.length > 0 && (
+                <Box pad={{ top: 'xsmall' }} gap="xxsmall">
+                  <Text size="small" weight="bold" style={{ color: ui.ink }}>Selected images ({selectedImages.length})</Text>
+                  {selectedImages.map((image, index) => (
+                    <Box
+                      key={`${image.name}-${index}`}
+                      direction="row"
+                      wrap
+                      align="center"
+                      justify="between"
+                      gap="xsmall"
+                      pad={{ vertical: 'xsmall' }}
+                      style={{ borderBottom: `1px solid ${ui.line}` }}
+                    >
+                      <Text size="small" style={{ color: ui.muted }}>{image.name}</Text>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </FormField>
+          </Box>
+
+          {/* Post Content Section */}
+          <Box
+            as="section"
+            aria-label="Post content"
+            pad="medium"
+            gap="small"
+            background="white"
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+          >
+            <FormField label="Title" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
+              <TextInput
+                value={postForm.title}
+                onChange={(event) => setPostForm((current) => ({ ...current, title: event.target.value }))}
+              />
+            </FormField>
+
+            <FormField label="Summary" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
+              <TextInput
+                value={postForm.summary}
+                onChange={(event) => setPostForm((current) => ({ ...current, summary: event.target.value }))}
+              />
+            </FormField>
+
+            <div>
+              <Text style={metaStyle} margin={{ bottom: 'small' }}>Content Blocks</Text>
+              <BlockAdder onAddBlock={handleAddBlock} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {blocks.map((block) => (
+                  <BlockEditor
+                    key={block.id}
+                    block={block}
+                    onUpdate={(updatedBlock) => handleUpdateBlock(block.id, updatedBlock)}
+                    onDelete={() => handleDeleteBlock(block.id)}
+                    availableImages={availableImages}
+                    allBlocks={blocks}
+                    availableProducts={availableProducts}
+                  />
+                ))}
+              </div>
+            </div>
+          </Box>
+        </Box>
+
+        {/* RIGHT COLUMN: Live Preview */}
+        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '219px', zIndex: 101, alignSelf: 'start' }}>
+          <Text style={metaStyle}>Live preview</Text>
+          <Box
+            pad="medium"
+            gap="small"
+            background="white"
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: 'calc(100vh - 300px)', overflowY: 'auto', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+          >
+            <Text
+              as="h2"
+              margin="none"
+              style={{ fontFamily: ui.serif, fontSize: '28px', fontWeight: 400, color: ui.ink }}
+            >
+              {postForm.title || 'Post title'}
+            </Text>
+            {postForm.summary && (
+              <Text color={ui.muted} style={{ lineHeight: 1.5 }}>
+                {postForm.summary}
+              </Text>
+            )}
+            {blocks.length > 0 ? (
+              <ComposedBlockRenderer
+                blocks={blocks}
+                images={availableImages}
+                products={availableProducts}
+              />
+            ) : (
+              <Text size="small" color={ui.muted}>
+                Add blocks to preview the post body.
+              </Text>
+            )}
+          </Box>
+        </Box>
+      </div>
+
+      <Box direction="row" gap="small" justify="end">
+        <ActionButton
+          label="Cancel"
+          secondary
+          fixed
+          onClick={() => navigate('/Blog')}
+        />
+        <ActionButton
+          label={submitting ? 'Publishing...' : 'Publish blog post'}
+          fixed
+          disabled={submitting}
+          onClick={handleCreatePost}
+        />
+      </Box>
     </Box>
   );
 }

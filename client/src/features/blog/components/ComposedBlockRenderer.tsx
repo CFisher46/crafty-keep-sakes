@@ -1,0 +1,75 @@
+import React from 'react';
+import { ContentBlock, ImageBlock, ParagraphBlock } from '../types';
+import { BlockRenderer } from './BlockRenderer';
+
+interface ContentBlockComposition {
+  blocks: ContentBlock[];
+  images: Array<{ url: string; alt: string }>;
+  products?: Array<{ 
+    id: number | string; 
+    product_name: string; 
+    price: number; 
+    image_url?: string;
+    on_sale?: boolean;
+    sale_percent?: number;
+  }>;
+}
+
+export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [] }) => {
+  const processed = new Set<string>();
+
+  return (
+    <>
+      {blocks.map((block) => {
+        // Skip if already processed as part of an image+paragraph group
+        if (processed.has(block.id)) {
+          return null;
+        }
+
+        // Check if this is an image with linked paragraphs
+        if (block.type === 'image') {
+          const imageBlock = block as ImageBlock;
+          const linkedParagraphs = blocks.filter(
+            (b) => b.type === 'paragraph' && (b as ParagraphBlock).linkedImageId === imageBlock.id
+          ) as ParagraphBlock[];
+
+          // If there are linked paragraphs, render in a grid layout
+          if (linkedParagraphs.length > 0) {
+            linkedParagraphs.forEach((p) => processed.add(p.id));
+
+            return (
+              <div
+                key={imageBlock.id}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '24px',
+                  alignItems: 'flex-start',
+                  marginBottom: '24px',
+                }}
+              >
+                <div style={{ order: imageBlock.layout === 'right' ? 2 : 1 }}>
+                  <BlockRenderer block={imageBlock} images={images} products={products} />
+                </div>
+                <div style={{ order: imageBlock.layout === 'right' ? 1 : 2 }}>
+                  {linkedParagraphs.map((para) => (
+                    <div key={para.id} style={{ marginBottom: '16px' }}>
+                      <BlockRenderer block={{ ...para, layout: 'block' }} images={images} products={products} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+        }
+
+        // For non-linked blocks, render normally
+        return (
+          <div key={block.id}>
+            <BlockRenderer block={block} images={images} products={products} />
+          </div>
+        );
+      })}
+    </>
+  );
+};
