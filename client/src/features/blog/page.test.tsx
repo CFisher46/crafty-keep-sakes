@@ -304,7 +304,7 @@ describe('BlogPage', () => {
     fireEvent.click(screen.getByText('Publish blog post'));
 
     await waitFor(() => {
-      expect(screen.getByText('Title and content are required')).toBeInTheDocument();
+      expect(screen.getByText('Title is required')).toBeInTheDocument();
     });
   });
 
