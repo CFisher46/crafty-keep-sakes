@@ -7,6 +7,79 @@ on:
     branches: [main]
 
 jobs:
+  audit-client:
+    name: Security Audit - Client
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        working-directory: ./client
+        run: npm ci
+
+      - name: Check for critical vulnerabilities
+        working-directory: ./client
+        run: |
+          echo "🔍 Scanning client for vulnerabilities..."
+          AUDIT_JSON=$(npm audit --json 2>/dev/null)
+          CRITICAL_COUNT=$(echo "$AUDIT_JSON" | jq '[.vulnerabilities[]? | select(.severity=="critical")] | length' 2>/dev/null || echo "0")
+          
+          if [ "$CRITICAL_COUNT" -gt 0 ]; then
+            echo "❌ CRITICAL vulnerabilities found in client ($CRITICAL_COUNT)"
+            npm audit
+            exit 1
+          else
+            echo "✅ No critical vulnerabilities in client"
+          fi
+
+  audit-server:
+    name: Security Audit - Server
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        working-directory: ./server
+        run: npm ci
+
+      - name: Check for high/critical vulnerabilities (production deps)
+        working-directory: ./server
+        run: |
+          echo "🔍 Scanning server production dependencies for vulnerabilities..."
+          AUDIT_JSON=$(npm audit --json --production 2>/dev/null)
+          CRITICAL_COUNT=$(echo "$AUDIT_JSON" | jq '[.vulnerabilities[]? | select(.severity=="critical" or .severity=="high")] | length' 2>/dev/null || echo "0")
+          
+          if [ "$CRITICAL_COUNT" -gt 0 ]; then
+            echo "❌ CRITICAL/HIGH vulnerabilities found in production dependencies ($CRITICAL_COUNT)"
+            npm audit --production
+            exit 1
+          else
+            echo "✅ No critical/high vulnerabilities in production dependencies"
+          fi
+
+      - name: Warn on high/critical vulnerabilities (dev deps)
+        working-directory: ./server
+        continue-on-error: true
+        run: |
+          echo "⚠️  Checking development dependencies..."
+          AUDIT_JSON=$(npm audit --json 2>/dev/null)
+          CRITICAL_COUNT=$(echo "$AUDIT_JSON" | jq '[.vulnerabilities[]? | select(.severity=="critical" or .severity=="high")] | length' 2>/dev/null || echo "0")
+          
+          if [ "$CRITICAL_COUNT" -gt 0 ]; then
+            echo "⚠️  Found $CRITICAL_COUNT high/critical vulnerabilities (dev-only)"
+            echo "   Review: npm audit"
+          else
+            echo "✅ No high/critical vulnerabilities in development dependencies"
+          fi
+
   lint-client:
     name: Lint Client
     runs-on: ubuntu-24.04
