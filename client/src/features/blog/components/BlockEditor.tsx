@@ -21,6 +21,7 @@ interface BlockEditorProps {
   onUpdate: (block: ContentBlock) => void;
   onDelete: () => void;
   availableImages: Array<{ url: string; alt: string }>;
+  allBlocks?: ContentBlock[];
 }
 
 export const BlockEditor: React.FC<BlockEditorProps> = ({
@@ -28,6 +29,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
   onUpdate,
   onDelete,
   availableImages,
+  allBlocks = [],
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -123,6 +125,22 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   ]}
                   value={(block as ParagraphBlock).layout || 'block'}
                   onChange={({ option }) => handleParagraphUpdate('layout', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
+              <FormField label="Link to Image (Optional)">
+                <Select
+                  options={[
+                    { label: 'None', value: '' },
+                    ...allBlocks
+                      .filter((b) => b.type === 'image')
+                      .map((b) => ({
+                        label: `Image ${allBlocks.indexOf(b) + 1}`,
+                        value: b.id,
+                      })),
+                  ]}
+                  value={(block as ParagraphBlock).linkedImageId || ''}
+                  onChange={({ option }) => handleParagraphUpdate('linkedImageId', option?.value || undefined)}
                   valueKey={{ key: 'value', reduce: true }}
                 />
               </FormField>
