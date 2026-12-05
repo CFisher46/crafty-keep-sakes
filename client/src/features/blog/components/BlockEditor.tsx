@@ -22,6 +22,7 @@ interface BlockEditorProps {
   onDelete: () => void;
   availableImages: Array<{ url: string; alt: string }>;
   allBlocks?: ContentBlock[];
+  availableProducts?: Array<{ id: number; name: string; image_url?: string }>;
 }
 
 export const BlockEditor: React.FC<BlockEditorProps> = ({
@@ -30,6 +31,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
   onDelete,
   availableImages,
   allBlocks = [],
+  availableProducts = [],
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -128,19 +130,42 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   valueKey={{ key: 'value', reduce: true }}
                 />
               </FormField>
-              <FormField label="Link to Image (Optional)">
+              
+              <FormField label="Link to Blog Image (Optional)">
                 <Select
                   options={[
                     { label: 'None', value: '' },
                     ...allBlocks
                       .filter((b) => b.type === 'image')
-                      .map((b) => ({
-                        label: `Image ${allBlocks.indexOf(b) + 1}`,
-                        value: b.id,
-                      })),
+                      .map((b, idx) => {
+                        const imgBlock = b as any;
+                        const imageData = availableImages[imgBlock.imageIndex];
+                        return {
+                          label: `Blog Image ${idx + 1}${imageData ? ' - ' + imageData.alt : ''}`,
+                          value: b.id,
+                        };
+                      }),
                   ]}
                   value={(block as ParagraphBlock).linkedImageId || ''}
                   onChange={({ option }) => handleParagraphUpdate('linkedImageId', option?.value || undefined)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
+
+              <FormField label="Link to Product (Optional)">
+                <Select
+                  options={[
+                    { label: 'None', value: '' },
+                    ...availableProducts.map((product) => ({
+                      label: `${product.name}`,
+                      value: product.id.toString(),
+                    })),
+                  ]}
+                  value={(block as ParagraphBlock).linkedProductId?.toString() || ''}
+                  onChange={({ option }) => {
+                    const value = option?.value;
+                    handleParagraphUpdate('linkedProductId', value ? parseInt(value) : undefined);
+                  }}
                   valueKey={{ key: 'value', reduce: true }}
                 />
               </FormField>

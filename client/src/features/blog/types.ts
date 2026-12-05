@@ -12,6 +12,8 @@ export interface ParagraphBlock {
   text: string;
   layout?: ParagraphLayout;
   linkedImageId?: string;
+  linkedProductId?: number;
+  linkedProductImageId?: string;
 }
 
 export interface ImageBlock {
