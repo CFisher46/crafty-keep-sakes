@@ -725,23 +725,49 @@ export function BlogCreatePage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
+        console.log('Fetching products from:', buildApiUrl('products', ''));
         const response = await fetch(buildApiUrl('products', ''), {
           method: 'GET',
           credentials: 'include',
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          if (data && data.data && Array.isArray(data.data)) {
-            setAvailableProducts(
-              data.data.map((product: any) => ({
-                id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
-                product_name: product.product_name,
-                price: product.price || 0,
-                image_url: product.images ? JSON.parse(product.images)?.[0]?.image_url : undefined,
-              }))
-            );
-          }
+        console.log('Products response status:', response.status);
+        const data = await response.json();
+        console.log('Products response data:', data);
+
+        // The API returns data as a JSON string, so we need to parse it
+        let productsList = [];
+        if (typeof data.data === 'string') {
+          productsList = JSON.parse(data.data);
+        } else if (Array.isArray(data.data)) {
+          productsList = data.data;
+        }
+
+        if (Array.isArray(productsList) && productsList.length > 0) {
+          console.log('Processing products, count:', productsList.length);
+          const processed = productsList.map((product: any) => {
+            let imageUrl: string | undefined = undefined;
+            if (product.images) {
+              try {
+                const imageArray = typeof product.images === 'string' ? JSON.parse(product.images) : product.images;
+                if (Array.isArray(imageArray) && imageArray.length > 0) {
+                  imageUrl = imageArray[0];
+                }
+              } catch (e) {
+                console.error('Failed to parse images for product', product.id, e);
+              }
+            }
+            return {
+              id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
+              product_name: product.product_name,
+              price: product.price || 0,
+              image_url: imageUrl,
+            };
+          });
+          console.log('Processed products:', processed);
+          setAvailableProducts(processed);
+        } else {
+          console.log('No products found in response');
         }
       } catch (err) {
         console.error('Failed to fetch products:', err);
