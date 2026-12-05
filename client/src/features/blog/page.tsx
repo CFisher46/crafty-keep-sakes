@@ -247,10 +247,25 @@ function BlogContentBody({
   title: string;
   onImageClick?: (imageUrl: string) => void;
 }) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   return (
     <div
       style={{
-        display: 'flow-root',
+        display: isMobile ? 'block' : 'grid',
+        gridTemplateColumns: isMobile ? undefined : '1fr 320px 1fr',
+        gap: isMobile ? '1rem' : '1.5rem 1rem',
         lineHeight: 1.8,
         whiteSpace: 'pre-wrap',
         color: ui.ink,
@@ -258,13 +273,24 @@ function BlogContentBody({
     >
       {parseBlogContent(content).map((part, partIndex) => {
         if (part.type === 'text') {
-          return <span key={`text-${partIndex}`}>{part.value}</span>;
+          return (
+            <span
+              key={`text-${partIndex}`}
+              style={{
+                gridColumn: isMobile ? undefined : '1 / -1',
+              }}
+            >
+              {part.value}
+            </span>
+          );
         }
 
         const image = images[part.imageIndex];
         if (!image?.image_url) {
           return <span key={`image-missing-${partIndex}`}>[Image {part.imageIndex + 1}]</span>;
         }
+
+        const isLeft = part.alignment === 'left';
 
         return (
           <img
@@ -273,13 +299,16 @@ function BlogContentBody({
             alt={`${title}, inline illustration ${part.imageIndex + 1}`}
             onClick={onImageClick ? () => onImageClick(image.image_url) : undefined}
             style={{
-              float: part.alignment,
-              width: '42%',
-              maxWidth: '320px',
+              gridColumn: isMobile ? undefined : (isLeft ? '1 / 2' : '3 / 4'),
+              gridRow: isMobile ? undefined : 'auto / span 3',
+              width: isMobile ? '100%' : '100%',
+              maxWidth: isMobile ? '100%' : '320px',
               height: 'auto',
-              margin: part.alignment === 'left' ? '0.5rem 1rem 0.75rem 0' : '0.5rem 0 0.75rem 1rem',
-              borderRadius: '2px',
+              borderRadius: '4px',
+              alignSelf: 'start',
               cursor: onImageClick ? 'pointer' : undefined,
+              margin: isMobile ? '1rem 0' : '0',
+              display: 'block',
             }}
           />
         );
@@ -801,134 +830,141 @@ export function BlogCreatePage() {
         </Box>
       )}
 
+      {/* Two-column layout: Editor (left) | Preview (right) */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 350px), 1fr))',
-          alignItems: 'start',
+          gridTemplateColumns: '1fr 1fr',
           gap: '24px',
+          alignItems: 'start',
         }}
       >
-        <Box
-          as="section"
-          aria-label="Image browser"
-          pad="medium"
-          gap="small"
-          background="white"
-          style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
-        >
-          <Text style={metaStyle}>Image browser</Text>
-          <FormField label="Images">
-            <input
-              type="file"
-              multiple
-              accept="image/*"
-              aria-label="Blog post images"
-              onChange={(event) => {
-                const nextFiles = Array.from(event.target.files || []);
-                setSelectedImages((current) => [...current, ...nextFiles]);
-                event.target.value = '';
-              }}
-            />
-            {selectedImages.length > 0 && (
-              <Box pad={{ top: 'xsmall' }} gap="xxsmall">
-                <Text size="small" weight="bold">Selected images ({selectedImages.length})</Text>
-                {selectedImages.map((image, index) => (
-                  <Box
-                    key={`${image.name}-${index}`}
-                    direction="row"
-                    wrap
-                    align="center"
-                    justify="between"
-                    gap="xsmall"
-                    pad={{ vertical: 'xsmall' }}
-                    style={{ borderBottom: `1px solid ${ui.line}` }}
-                  >
-                    <Text size="small" color="dark-3">{image.name}</Text>
-                    <Box direction="row" align="center" gap="xsmall">
-                      {insertedImageIndexes.has(index) && (
-                        <Text size="xsmall" color={ui.accent}>Already placed in body</Text>
-                      )}
-                      <Button
-                        plain
-                        label="Insert left"
-                        a11yTitle={`Insert image ${index + 1} floated left`}
-                        disabled={insertedImageIndexes.has(index)}
-                        onClick={() => insertImageAtCursor(index, 'left')}
-                      />
-                      <Button
-                        plain
-                        label="Insert right"
-                        a11yTitle={`Insert image ${index + 1} floated right`}
-                        disabled={insertedImageIndexes.has(index)}
-                        onClick={() => insertImageAtCursor(index, 'right')}
-                      />
+        {/* LEFT COLUMN: Editor */}
+        <Box gap="medium">
+          {/* Image Manager Section */}
+          <Box
+            as="section"
+            aria-label="Image browser"
+            pad="medium"
+            gap="small"
+            background="white"
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+          >
+            <Text style={metaStyle}>Image browser</Text>
+            <FormField label="Images">
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                aria-label="Blog post images"
+                onChange={(event) => {
+                  const nextFiles = Array.from(event.target.files || []);
+                  setSelectedImages((current) => [...current, ...nextFiles]);
+                  event.target.value = '';
+                }}
+              />
+              {selectedImages.length > 0 && (
+                <Box pad={{ top: 'xsmall' }} gap="xxsmall">
+                  <Text size="small" weight="bold">Selected images ({selectedImages.length})</Text>
+                  {selectedImages.map((image, index) => (
+                    <Box
+                      key={`${image.name}-${index}`}
+                      direction="row"
+                      wrap
+                      align="center"
+                      justify="between"
+                      gap="xsmall"
+                      pad={{ vertical: 'xsmall' }}
+                      style={{ borderBottom: `1px solid ${ui.line}` }}
+                    >
+                      <Text size="small" color="dark-3">{image.name}</Text>
+                      <Box direction="row" align="center" gap="xsmall">
+                        {insertedImageIndexes.has(index) && (
+                          <Text size="xsmall" color={ui.accent}>Already placed in body</Text>
+                        )}
+                        <Button
+                          plain
+                          label="Insert left"
+                          a11yTitle={`Insert image ${index + 1} floated left`}
+                          disabled={insertedImageIndexes.has(index)}
+                          onClick={() => insertImageAtCursor(index, 'left')}
+                        />
+                        <Button
+                          plain
+                          label="Insert right"
+                          a11yTitle={`Insert image ${index + 1} floated right`}
+                          disabled={insertedImageIndexes.has(index)}
+                          onClick={() => insertImageAtCursor(index, 'right')}
+                        />
+                      </Box>
                     </Box>
-                  </Box>
-                ))}
-              </Box>
-            )}
-          </FormField>
+                  ))}
+                </Box>
+              )}
+            </FormField>
+          </Box>
+
+          {/* Post Content Section */}
+          <Box
+            as="section"
+            aria-label="Post content"
+            pad="medium"
+            gap="small"
+            background="white"
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+          >
+            <FormField label="Title">
+              <TextInput
+                value={postForm.title}
+                onChange={(event) => setPostForm((current) => ({ ...current, title: event.target.value }))}
+              />
+            </FormField>
+
+            <FormField label="Summary">
+              <TextInput
+                value={postForm.summary}
+                onChange={(event) => setPostForm((current) => ({ ...current, summary: event.target.value }))}
+              />
+            </FormField>
+
+            <FormField label="Content">
+              <TextArea
+                ref={contentTextareaRef}
+                aria-label="Blog post content"
+                value={postForm.content}
+                onSelect={(event) => {
+                  contentSelectionRef.current = {
+                    start: event.currentTarget.selectionStart,
+                    end: event.currentTarget.selectionEnd,
+                  };
+                }}
+                onChange={(event) => {
+                  contentSelectionRef.current = {
+                    start: event.currentTarget.selectionStart,
+                    end: event.currentTarget.selectionEnd,
+                  };
+                  setPostForm((current) => ({
+                    ...current,
+                    content: normalizeBlogImageMarkers(event.target.value),
+                  }));
+                }}
+                rows={16}
+              />
+              <Text size="small" color={ui.muted}>
+                Place the cursor where an image should appear, then insert it. Text will wrap around the image.
+              </Text>
+            </FormField>
+          </Box>
         </Box>
 
-        <Box
-          as="section"
-          aria-label="Post content"
-          pad="medium"
-          gap="small"
-          background="white"
-          style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
-        >
-          <FormField label="Title">
-            <TextInput
-              value={postForm.title}
-              onChange={(event) => setPostForm((current) => ({ ...current, title: event.target.value }))}
-            />
-          </FormField>
-
-          <FormField label="Summary">
-            <TextInput
-              value={postForm.summary}
-              onChange={(event) => setPostForm((current) => ({ ...current, summary: event.target.value }))}
-            />
-          </FormField>
-
-          <FormField label="Content">
-            <TextArea
-              ref={contentTextareaRef}
-              aria-label="Blog post content"
-              value={postForm.content}
-              onSelect={(event) => {
-                contentSelectionRef.current = {
-                  start: event.currentTarget.selectionStart,
-                  end: event.currentTarget.selectionEnd,
-                };
-              }}
-              onChange={(event) => {
-                contentSelectionRef.current = {
-                  start: event.currentTarget.selectionStart,
-                  end: event.currentTarget.selectionEnd,
-                };
-                setPostForm((current) => ({
-                  ...current,
-                  content: normalizeBlogImageMarkers(event.target.value),
-                }));
-              }}
-              rows={16}
-            />
-            <Text size="small" color={ui.muted}>
-              Place the cursor where an image should appear, then insert it. Text will wrap around the image.
-            </Text>
-          </FormField>
-        </Box>
-
-        <Box as="section" gap="xsmall" aria-label="Live blog preview">
+        {/* RIGHT COLUMN: Live Preview */}
+        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '20px' }}>
           <Text style={metaStyle}>Live preview</Text>
           <Box
             pad="medium"
             gap="small"
             background="white"
-            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: '80vh', overflowY: 'auto' }}
           >
             <Text
               as="h2"

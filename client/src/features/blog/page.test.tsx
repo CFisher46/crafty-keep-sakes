@@ -154,7 +154,7 @@ describe('BlogPage', () => {
       </Provider>
     );
 
-    expect(await screen.findByAltText('First Post, inline illustration 1')).toHaveStyle({ float: 'left' });
+    expect(await screen.findByAltText('First Post, inline illustration 1')).toHaveStyle({ gridColumn: '1 / 2' });
     expect(screen.getByAltText('First Post image 2')).toBeInTheDocument();
     expect(screen.queryByText('[[blog-image:0:left]]')).not.toBeInTheDocument();
   });
@@ -348,7 +348,7 @@ describe('BlogPage', () => {
     fireEvent.click(within(imageBrowser).getByRole('button', { name: 'Insert image 1 floated left' }));
 
     expect(body).toHaveValue('Before\n\n[[blog-image:0:left]]\n\nafter');
-    expect(await screen.findByAltText('Blog post preview, inline illustration 1')).toHaveStyle({ float: 'left' });
+    expect(await screen.findByAltText('Blog post preview, inline illustration 1')).toHaveStyle({ gridColumn: '1 / 2' });
     expect(within(imageBrowser).getByRole('button', { name: 'Insert image 1 floated left' })).toBeDisabled();
     expect(within(imageBrowser).getByRole('button', { name: 'Insert image 1 floated right' })).toBeDisabled();
 
