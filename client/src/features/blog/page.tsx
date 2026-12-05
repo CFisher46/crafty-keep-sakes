@@ -712,59 +712,14 @@ export function BlogCreatePage() {
   );
   const [postForm, setPostForm] = useState(emptyPostForm);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
-  const [selectedImagePreviewUrls, setSelectedImagePreviewUrls] = useState<string[]>([]);
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
-  const [useBlockEditor, setUseBlockEditor] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const contentSelectionRef = useRef<{ start: number; end: number } | null>(null);
-
-  const insertedImageIndexes = useMemo(
-    () => getPlacedImageIndexes(postForm.content),
-    [postForm.content]
-  );
-  const previewGalleryImages = selectedImages
-    .map((_, index) => ({
-      image_url: selectedImagePreviewUrls[index] || '',
-      index,
-    }))
-    .filter(({ index }) => !insertedImageIndexes.has(index));
 
   useEffect(() => {
     const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
-    setSelectedImagePreviewUrls(previewUrls);
     return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
   }, [selectedImages]);
-
-  const insertImageAtCursor = (imageIndex: number, alignment: 'left' | 'right') => {
-    if (insertedImageIndexes.has(imageIndex)) return;
-
-    const content = postForm.content;
-    const selection = contentSelectionRef.current ?? {
-      start: content.length,
-      end: content.length,
-    };
-    const start = Math.max(0, Math.min(selection.start, content.length));
-    const end = Math.max(start, Math.min(selection.end, content.length));
-    const before = content.slice(0, start).replace(/[ \t]+$/, '');
-    const after = content.slice(end).replace(/^[ \t]+/, '');
-    const prefix = before && !before.endsWith('\n') ? '\n\n' : '';
-    const suffix = after && !after.startsWith('\n') ? '\n\n' : '';
-    const marker = `[[blog-image:${imageIndex}:${alignment}]]`;
-    const inserted = `${prefix}${marker}${suffix}`;
-    const nextContent = `${before}${inserted}${after}`;
-    const caret = before.length + inserted.length;
-
-    contentSelectionRef.current = { start: caret, end: caret };
-    setPostForm((current) => ({ ...current, content: nextContent }));
-    window.requestAnimationFrame(() => {
-      const textarea = contentTextareaRef.current;
-      if (!textarea) return;
-      textarea.focus();
-      textarea.setSelectionRange(caret, caret);
-    });
-  };
 
   const handleAddBlock = (newBlock: ContentBlock) => {
     setBlocks((current) => [...current, newBlock]);
@@ -786,13 +741,8 @@ export function BlogCreatePage() {
       return;
     }
 
-    if (useBlockEditor && blocks.length === 0) {
+    if (blocks.length === 0) {
       setError('Please add at least one content block');
-      return;
-    }
-
-    if (!useBlockEditor && !postForm.content.trim()) {
-      setError('Content is required');
       return;
     }
 
@@ -803,13 +753,7 @@ export function BlogCreatePage() {
       const formData = new FormData();
       formData.append('title', postForm.title.trim());
       formData.append('summary', postForm.summary.trim());
-      
-      if (useBlockEditor) {
-        formData.append('blocks', JSON.stringify(blocks));
-      } else {
-        formData.append('content', postForm.content.trim());
-      }
-      
+      formData.append('blocks', JSON.stringify(blocks));
       selectedImages.forEach((image) => formData.append('images', image));
 
       const response = await fetch(buildApiUrl('blog', '/posts'), {
@@ -831,8 +775,8 @@ export function BlogCreatePage() {
     }
   };
 
-  const availableImages = selectedImages.map((image, index) => ({
-    url: selectedImagePreviewUrls[index] || '',
+  const availableImages = selectedImages.map((image) => ({
+    url: URL.createObjectURL(image),
     alt: image.name,
   }));
 
@@ -869,23 +813,6 @@ export function BlogCreatePage() {
           <Text color="white">{error}</Text>
         </Box>
       )}
-
-      {/* Editor mode toggle */}
-      <Box direction="row" gap="small" align="center">
-        <Text size="small" color={ui.muted}>Editor mode:</Text>
-        <Button
-          label="Classic"
-          secondary={useBlockEditor}
-          onClick={() => setUseBlockEditor(false)}
-          style={buttonStyles.default}
-        />
-        <Button
-          label="Block-based (New)"
-          secondary={!useBlockEditor}
-          onClick={() => setUseBlockEditor(true)}
-          style={buttonStyles.default}
-        />
-      </Box>
 
       {/* Two-column layout: Editor (left) | Preview (right) */}
       <div
@@ -936,27 +863,6 @@ export function BlogCreatePage() {
                       style={{ borderBottom: `1px solid ${ui.line}` }}
                     >
                       <Text size="small" color="dark-3">{image.name}</Text>
-                      {!useBlockEditor && (
-                        <Box direction="row" align="center" gap="xsmall">
-                          {insertedImageIndexes.has(index) && (
-                            <Text size="xsmall" color={ui.accent}>Already placed in body</Text>
-                          )}
-                          <Button
-                            plain
-                            label="Insert left"
-                            a11yTitle={`Insert image ${index + 1} floated left`}
-                            disabled={insertedImageIndexes.has(index)}
-                            onClick={() => insertImageAtCursor(index, 'left')}
-                          />
-                          <Button
-                            plain
-                            label="Insert right"
-                            a11yTitle={`Insert image ${index + 1} floated right`}
-                            disabled={insertedImageIndexes.has(index)}
-                            onClick={() => insertImageAtCursor(index, 'right')}
-                          />
-                        </Box>
-                      )}
                     </Box>
                   ))}
                 </Box>
@@ -987,52 +893,22 @@ export function BlogCreatePage() {
               />
             </FormField>
 
-            {useBlockEditor ? (
-              <div>
-                <Text style={metaStyle} margin={{ bottom: 'small' }}>Content Blocks</Text>
-                <BlockAdder onAddBlock={handleAddBlock} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {blocks.map((block) => (
-                    <BlockEditor
-                      key={block.id}
-                      block={block}
-                      onUpdate={(updatedBlock) => handleUpdateBlock(block.id, updatedBlock)}
-                      onDelete={() => handleDeleteBlock(block.id)}
-                      availableImages={availableImages}
-                      allBlocks={blocks}
-                    />
-                  ))}
-                </div>
+            <div>
+              <Text style={metaStyle} margin={{ bottom: 'small' }}>Content Blocks</Text>
+              <BlockAdder onAddBlock={handleAddBlock} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {blocks.map((block) => (
+                  <BlockEditor
+                    key={block.id}
+                    block={block}
+                    onUpdate={(updatedBlock) => handleUpdateBlock(block.id, updatedBlock)}
+                    onDelete={() => handleDeleteBlock(block.id)}
+                    availableImages={availableImages}
+                    allBlocks={blocks}
+                  />
+                ))}
               </div>
-            ) : (
-              <FormField label="Content">
-                <TextArea
-                  ref={contentTextareaRef}
-                  aria-label="Blog post content"
-                  value={postForm.content}
-                  onSelect={(event) => {
-                    contentSelectionRef.current = {
-                      start: event.currentTarget.selectionStart,
-                      end: event.currentTarget.selectionEnd,
-                    };
-                  }}
-                  onChange={(event) => {
-                    contentSelectionRef.current = {
-                      start: event.currentTarget.selectionStart,
-                      end: event.currentTarget.selectionEnd,
-                    };
-                    setPostForm((current) => ({
-                      ...current,
-                      content: normalizeBlogImageMarkers(event.target.value),
-                    }));
-                  }}
-                  rows={16}
-                />
-                <Text size="small" color={ui.muted}>
-                  Place the cursor where an image should appear, then insert it. Text will wrap around the image.
-                </Text>
-              </FormField>
-            )}
+            </div>
           </Box>
         </Box>
 
@@ -1057,66 +933,17 @@ export function BlogCreatePage() {
                 {postForm.summary}
               </Text>
             )}
-            {previewGalleryImages[0]?.image_url && !useBlockEditor && (
-              <Box height="small" overflow="hidden" background={ui.sand}>
-                <Image
-                  src={previewGalleryImages[0].image_url}
-                  alt={`Preview cover ${previewGalleryImages[0].index + 1}`}
-                  fit="cover"
-                />
-              </Box>
-            )}
-            {useBlockEditor ? (
-              blocks.length > 0 ? (
-                <ComposedBlockRenderer
-                  blocks={blocks}
-                  images={availableImages}
-                />
-              ) : (
-                <Text size="small" color={ui.muted}>
-                  Add blocks to preview the post body.
-                </Text>
-              )
+            {blocks.length > 0 ? (
+              <ComposedBlockRenderer
+                blocks={blocks}
+                images={availableImages}
+              />
             ) : (
-              postForm.content ? (
-                <BlogContentBody
-                  content={postForm.content}
-                  images={selectedImages.map((image, index) => ({
-                    image_url: selectedImagePreviewUrls[index] || '',
-                  }))}
-                  title={postForm.title || 'Blog post preview'}
-                />
-              ) : (
-                <Text size="small" color={ui.muted}>
-                  Start writing to preview the post body.
-                </Text>
-              )
-            )}
-            {!useBlockEditor && previewGalleryImages.length > 1 && (
-              <Box direction="row" wrap gap="xsmall" align="center">
-                {previewGalleryImages.slice(1).map(({ image_url, index }) => (
-                  <Box
-                    key={index}
-                    width="64px"
-                    height="64px"
-                    overflow="hidden"
-                    background={ui.sand}
-                  >
-                    <Image
-                      src={image_url}
-                      alt={`Preview thumbnail ${index + 1}`}
-                      fit="cover"
-                    />
-                  </Box>
-                ))}
-              </Box>
+              <Text size="small" color={ui.muted}>
+                Add blocks to preview the post body.
+              </Text>
             )}
           </Box>
-          {!useBlockEditor && (
-            <Text size="small" color={ui.muted}>
-              Images not placed in the body keep the existing cover and gallery layout.
-            </Text>
-          )}
         </Box>
       </div>
 
