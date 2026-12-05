@@ -14,6 +14,7 @@ import {
   ImageBlock,
   QuoteBlock,
   GalleryBlock,
+  ProductBlock,
 } from '../types';
 
 interface BlockEditorProps {
@@ -66,6 +67,11 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
         ? imageIndexes.filter(idx => idx !== imageIndex)
         : [...imageIndexes, imageIndex],
     } as GalleryBlock;
+    onUpdate(updated);
+  };
+
+  const handleProductUpdate = (field: keyof ProductBlock, value: any) => {
+    const updated = { ...block, [field]: value } as ProductBlock;
     onUpdate(updated);
   };
 
@@ -148,24 +154,6 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   ]}
                   value={(block as ParagraphBlock).linkedImageId || ''}
                   onChange={({ option }) => handleParagraphUpdate('linkedImageId', option?.value || undefined)}
-                  valueKey={{ key: 'value', reduce: true }}
-                />
-              </FormField>
-
-              <FormField label="Link to Product (Optional)">
-                <Select
-                  options={[
-                    { label: 'None', value: '' },
-                    ...availableProducts.map((product) => ({
-                      label: `${product.product_name}`,
-                      value: product.id.toString(),
-                    })),
-                  ]}
-                  value={(block as ParagraphBlock).linkedProductId?.toString() || ''}
-                  onChange={({ option }) => {
-                    const value = option?.value;
-                    handleParagraphUpdate('linkedProductId', value ? parseInt(value) : undefined);
-                  }}
                   valueKey={{ key: 'value', reduce: true }}
                 />
               </FormField>
@@ -288,6 +276,37 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 )}
               </Box>
             </FormField>
+          )}
+
+          {block.type === 'product' && (
+            <Box gap="medium">
+              <FormField label="Select Product">
+                <Select
+                  options={[
+                    { label: 'Select a product...', value: 0 },
+                    ...availableProducts.map((product) => ({
+                      label: `${product.product_name}`,
+                      value: product.id,
+                    })),
+                  ]}
+                  value={(block as ProductBlock).productId}
+                  onChange={({ option }) => handleProductUpdate('productId', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
+
+              <FormField label="Layout">
+                <Select
+                  options={[
+                    { label: 'Card (with image)', value: 'card' },
+                    { label: 'Inline (compact)', value: 'inline' },
+                  ]}
+                  value={(block as ProductBlock).layout || 'card'}
+                  onChange={({ option }) => handleProductUpdate('layout', option?.value)}
+                  valueKey={{ key: 'value', reduce: true }}
+                />
+              </FormField>
+            </Box>
           )}
         </Box>
       )}

@@ -715,7 +715,7 @@ export function BlogCreatePage() {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [availableProducts, setAvailableProducts] = useState<Array<{ id: number; product_name: string; image_url?: string }>>([]);
+  const [availableProducts, setAvailableProducts] = useState<Array<{ id: number; product_name: string; price: number; image_url?: string }>>([]);
 
   useEffect(() => {
     const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
@@ -737,6 +737,7 @@ export function BlogCreatePage() {
               data.data.map((product: any) => ({
                 id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
                 product_name: product.product_name,
+                price: product.price || 0,
                 image_url: product.images ? JSON.parse(product.images)?.[0]?.image_url : undefined,
               }))
             );
@@ -967,6 +968,7 @@ export function BlogCreatePage() {
               <ComposedBlockRenderer
                 blocks={blocks}
                 images={availableImages}
+                products={availableProducts}
               />
             ) : (
               <Text size="small" color={ui.muted}>

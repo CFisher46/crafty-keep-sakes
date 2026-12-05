@@ -1,10 +1,11 @@
 import React from 'react';
 import { Box, Image, Text } from 'grommet';
-import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ImageSize } from '../types';
+import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ProductBlock, ImageSize } from '../types';
 
 interface BlockRendererProps {
   block: ContentBlock;
   images: Array<{ url: string; alt: string }>;
+  products?: Array<{ id: number; product_name: string; price: number; image_url?: string }>;
 }
 
 const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
@@ -16,7 +17,7 @@ const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
   return sizeMap[size];
 };
 
-export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) => {
+export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, products = [] }) => {
   if (block.type === 'paragraph') {
     const paraBlock = block as ParagraphBlock;
     const layout = paraBlock.layout || 'block';
@@ -171,6 +172,70 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
             />
           </Box>
         ))}
+      </Box>
+    );
+  }
+
+  if (block.type === 'product') {
+    const productBlock = block as ProductBlock;
+    const product = products.find((p) => p.id === productBlock.productId);
+
+    if (!product) {
+      return (
+        <Box pad="medium" background="light-2" border={{ color: 'light-3' }} round="small" margin={{ vertical: 'medium' }}>
+          <Text size="small" color="text-weak">Product not found</Text>
+        </Box>
+      );
+    }
+
+    const layout = productBlock.layout || 'card';
+
+    if (layout === 'inline') {
+      return (
+        <Box
+          pad="small"
+          background="light-1"
+          border={{ color: 'light-3', side: 'left', size: 'medium' }}
+          margin={{ vertical: 'medium' }}
+        >
+          <Text as="p" weight="bold" margin={{ bottom: 'small' }}>
+            {product.product_name}
+          </Text>
+          <Text as="p" color="text-weak">
+            ${product.price.toFixed(2)}
+          </Text>
+        </Box>
+      );
+    }
+
+    // Card layout
+    return (
+      <Box
+        pad="medium"
+        background="light-1"
+        border={{ color: 'light-3' }}
+        round="small"
+        margin={{ vertical: 'medium' }}
+        gap="small"
+      >
+        {product.image_url && (
+          <Image
+            src={product.image_url}
+            alt={product.product_name}
+            style={{
+              width: '100%',
+              height: '250px',
+              objectFit: 'cover',
+              borderRadius: '4px',
+            }}
+          />
+        )}
+        <Text as="h3" margin={{ vertical: 'small' }} weight="bold">
+          {product.product_name}
+        </Text>
+        <Text as="p" size="large" weight="bold" color="accent-1">
+          ${product.price.toFixed(2)}
+        </Text>
       </Box>
     );
   }

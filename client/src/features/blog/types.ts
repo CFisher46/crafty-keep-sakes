@@ -1,6 +1,6 @@
 // Block-based content model for blog posts
 
-export type BlockType = 'paragraph' | 'image' | 'quote' | 'divider' | 'gallery';
+export type BlockType = 'paragraph' | 'image' | 'quote' | 'divider' | 'gallery' | 'product';
 export type ImageLayout = 'left' | 'right' | 'center' | 'full-width';
 export type ImageSize = 'small' | 'medium' | 'large';
 
@@ -12,8 +12,6 @@ export interface ParagraphBlock {
   text: string;
   layout?: ParagraphLayout;
   linkedImageId?: string;
-  linkedProductId?: number;
-  linkedProductImageId?: string;
 }
 
 export interface ImageBlock {
@@ -46,12 +44,20 @@ export interface GalleryBlock {
   columns?: number;
 }
 
+export interface ProductBlock {
+  type: 'product';
+  id: string;
+  productId: number;
+  layout?: 'card' | 'inline';
+}
+
 export type ContentBlock = 
   | ParagraphBlock 
   | ImageBlock 
   | QuoteBlock 
   | DividerBlock 
-  | GalleryBlock;
+  | GalleryBlock
+  | ProductBlock;
 
 export interface BlogPostBlocks {
   id?: number;

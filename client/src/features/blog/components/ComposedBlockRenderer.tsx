@@ -5,9 +5,10 @@ import { BlockRenderer } from './BlockRenderer';
 interface ContentBlockComposition {
   blocks: ContentBlock[];
   images: Array<{ url: string; alt: string }>;
+  products?: Array<{ id: number; product_name: string; price: number; image_url?: string }>;
 }
 
-export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images }) => {
+export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [] }) => {
   const processed = new Set<string>();
 
   return (
@@ -41,12 +42,12 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
                 }}
               >
                 <div style={{ order: imageBlock.layout === 'right' ? 2 : 1 }}>
-                  <BlockRenderer block={imageBlock} images={images} />
+                  <BlockRenderer block={imageBlock} images={images} products={products} />
                 </div>
                 <div style={{ order: imageBlock.layout === 'right' ? 1 : 2 }}>
                   {linkedParagraphs.map((para) => (
                     <div key={para.id} style={{ marginBottom: '16px' }}>
-                      <BlockRenderer block={{ ...para, layout: 'block' }} images={images} />
+                      <BlockRenderer block={{ ...para, layout: 'block' }} images={images} products={products} />
                     </div>
                   ))}
                 </div>
@@ -58,7 +59,7 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
         // For non-linked blocks, render normally
         return (
           <div key={block.id}>
-            <BlockRenderer block={block} images={images} />
+            <BlockRenderer block={block} images={images} products={products} />
           </div>
         );
       })}

@@ -52,6 +52,14 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
           imageIndexes: [],
         };
         break;
+      case 'product':
+        newBlock = {
+          id: generateBlockId(),
+          type: 'product',
+          productId: 0,
+          layout: 'card',
+        };
+        break;
       default:
         return;
     }
@@ -63,6 +71,7 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
   const blockButtons = [
     { type: 'paragraph' as const, label: 'Paragraph', icon: '¶' },
     { type: 'image' as const, label: 'Image', icon: '🖼' },
+    { type: 'product' as const, label: 'Product', icon: '🛍' },
     { type: 'quote' as const, label: 'Quote', icon: '❝' },
     { type: 'divider' as const, label: 'Divider', icon: '─' },
     { type: 'gallery' as const, label: 'Gallery', icon: '🎨' },
