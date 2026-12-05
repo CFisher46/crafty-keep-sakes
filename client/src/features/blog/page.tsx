@@ -18,7 +18,7 @@ import { buttonStyles } from '../../helpers/formatting';
 import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
 import { BlockEditor, BlockRenderer, BlockAdder } from './components';
-import { ContentBlock, generateBlockId } from './types';
+import { ContentBlock } from './types';
 
 type BlogImage = {
   id?: number;

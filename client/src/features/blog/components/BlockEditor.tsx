@@ -4,7 +4,6 @@ import {
   ParagraphBlock,
   ImageBlock,
   QuoteBlock,
-  DividerBlock,
   GalleryBlock,
   ImageLayout,
   ImageSize,
@@ -37,11 +36,6 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
 
   const handleQuoteUpdate = (field: keyof QuoteBlock, value: string) => {
     const updated = { ...block, [field]: value } as QuoteBlock;
-    onUpdate(updated);
-  };
-
-  const handleGalleryUpdate = (field: keyof GalleryBlock, value: any) => {
-    const updated = { ...block, [field]: value } as GalleryBlock;
     onUpdate(updated);
   };
 
