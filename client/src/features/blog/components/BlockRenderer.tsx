@@ -34,10 +34,24 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     const sizeConfig = getSizeClasses(imageBlock.size);
     const isFullWidth = imageBlock.layout === 'full-width';
     const isCentered = imageBlock.layout === 'center';
+    const isFloated = imageBlock.layout === 'left' || imageBlock.layout === 'right';
+
+    const floatStyle: React.CSSProperties = {
+      marginVertical: '16px',
+      marginHorizontal: 'auto',
+    };
+
+    if (isFloated) {
+      floatStyle.float = imageBlock.layout as 'left' | 'right';
+      floatStyle.marginRight = imageBlock.layout === 'left' ? '16px' : '0';
+      floatStyle.marginLeft = imageBlock.layout === 'right' ? '16px' : '0';
+      floatStyle.marginTop = '0';
+      floatStyle.marginBottom = '16px';
+    }
 
     return (
       <Box
-        margin={{ vertical: 'medium' }}
+        style={isFullWidth || isCentered ? { margin: '16px auto' } : floatStyle}
         align={isCentered ? 'center' : 'start'}
       >
         <Image
@@ -47,10 +61,11 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
             width: isFullWidth ? '100%' : sizeConfig.width,
             height: 'auto',
             borderRadius: '4px',
+            display: 'block',
           }}
         />
         {imageBlock.caption && (
-          <Text size="small" color="text-weak" margin={{ top: 'small' }}>
+          <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
             {imageBlock.caption}
           </Text>
         )}
