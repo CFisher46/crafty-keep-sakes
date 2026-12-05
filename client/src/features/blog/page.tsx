@@ -732,10 +732,10 @@ export function BlogCreatePage() {
 
         if (response.ok) {
           const data = await response.json();
-          if (Array.isArray(data)) {
+          if (data && data.data && Array.isArray(data.data)) {
             setAvailableProducts(
-              data.map((product: any) => ({
-                id: parseInt(product.id),
+              data.data.map((product: any) => ({
+                id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
                 product_name: product.product_name,
                 image_url: product.images ? JSON.parse(product.images)?.[0]?.image_url : undefined,
               }))
