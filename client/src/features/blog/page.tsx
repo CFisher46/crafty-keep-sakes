@@ -17,7 +17,7 @@ import { ui } from '../../helpers/theme';
 import { buttonStyles } from '../../helpers/formatting';
 import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
-import { BlockEditor, BlockRenderer, BlockAdder } from './components';
+import { BlockEditor, BlockRenderer, BlockAdder, ComposedBlockRenderer } from './components';
 import { ContentBlock } from './types';
 
 type BlogImage = {
@@ -1067,15 +1067,10 @@ export function BlogCreatePage() {
             )}
             {useBlockEditor ? (
               blocks.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {blocks.map((block) => (
-                    <BlockRenderer
-                      key={block.id}
-                      block={block}
-                      images={availableImages}
-                    />
-                  ))}
-                </div>
+                <ComposedBlockRenderer
+                  blocks={blocks}
+                  images={availableImages}
+                />
               ) : (
                 <Text size="small" color={ui.muted}>
                   Add blocks to preview the post body.
