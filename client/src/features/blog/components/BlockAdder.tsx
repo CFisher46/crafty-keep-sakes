@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, Text } from 'grommet';
 import { ContentBlock, generateBlockId } from '../types';
 import { buttonStyles } from '../../../helpers/formatting';
+import { ui } from '../../../helpers/theme';
 
 interface BlockAdderProps {
   onAddBlock: (block: ContentBlock) => void;
@@ -92,12 +93,11 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
 
       {isOpen && (
         <Box
-          border={{ color: 'light-3', side: 'all' }}
+          border={{ color: ui.line, side: 'all' }}
           pad="medium"
-          round="small"
-          background="light-1"
+          style={{ borderRadius: '2px', backgroundColor: ui.sand }}
         >
-          <Text weight="bold" margin={{ bottom: 'small' }}>
+          <Text weight="bold" margin={{ bottom: 'small' }} style={{ color: ui.ink }}>
             Select a block type:
           </Text>
           <Box direction="row" wrap gap="small" margin={{ bottom: 'medium' }}>

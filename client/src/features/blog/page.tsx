@@ -892,7 +892,7 @@ export function BlogCreatePage() {
             style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
           >
             <Text style={metaStyle}>Image browser</Text>
-            <FormField label="Images">
+            <FormField label="Images" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
               <input
                 type="file"
                 multiple
@@ -906,7 +906,7 @@ export function BlogCreatePage() {
               />
               {selectedImages.length > 0 && (
                 <Box pad={{ top: 'xsmall' }} gap="xxsmall">
-                  <Text size="small" weight="bold">Selected images ({selectedImages.length})</Text>
+                  <Text size="small" weight="bold" style={{ color: ui.ink }}>Selected images ({selectedImages.length})</Text>
                   {selectedImages.map((image, index) => (
                     <Box
                       key={`${image.name}-${index}`}
@@ -918,7 +918,7 @@ export function BlogCreatePage() {
                       pad={{ vertical: 'xsmall' }}
                       style={{ borderBottom: `1px solid ${ui.line}` }}
                     >
-                      <Text size="small" color="dark-3">{image.name}</Text>
+                      <Text size="small" style={{ color: ui.muted }}>{image.name}</Text>
                     </Box>
                   ))}
                 </Box>
@@ -935,14 +935,14 @@ export function BlogCreatePage() {
             background="white"
             style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}
           >
-            <FormField label="Title">
+            <FormField label="Title" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
               <TextInput
                 value={postForm.title}
                 onChange={(event) => setPostForm((current) => ({ ...current, title: event.target.value }))}
               />
             </FormField>
 
-            <FormField label="Summary">
+            <FormField label="Summary" labelProps={{ style: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted } }}>
               <TextInput
                 value={postForm.summary}
                 onChange={(event) => setPostForm((current) => ({ ...current, summary: event.target.value }))}

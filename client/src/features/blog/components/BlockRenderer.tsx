@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Image, Text } from 'grommet';
 import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ProductBlock, ImageSize } from '../types';
+import { ui } from '../../../helpers/theme';
 
 interface BlockRendererProps {
   block: ContentBlock;
@@ -81,7 +82,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
               }}
             />
             {imageBlock.caption && (
-              <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
+              <Text size="small" color={ui.muted} margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
                 {imageBlock.caption}
               </Text>
             )}
@@ -114,7 +115,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
           }}
         />
         {imageBlock.caption && (
-          <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
+          <Text size="small" color={ui.muted} margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
             {imageBlock.caption}
           </Text>
         )}
@@ -126,16 +127,17 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
     const quoteBlock = block as QuoteBlock;
     return (
       <Box
-        border={{ color: 'accent-1', side: 'left', size: 'medium' }}
+        border={{ color: ui.accent, side: 'left', size: 'medium' }}
         pad={{ left: 'medium' }}
         margin={{ vertical: 'medium' }}
-        background="light-2"
+        background={ui.sand}
+        style={{ borderRadius: '2px' }}
       >
-        <Text as="p" style={{ fontStyle: 'italic' }}>
+        <Text as="p" style={{ fontStyle: 'italic', color: ui.ink }}>
           "{quoteBlock.text}"
         </Text>
         {quoteBlock.author && (
-          <Text size="small" color="text-weak" margin={{ top: 'small' }}>
+          <Text size="small" color={ui.muted} margin={{ top: 'small' }}>
             — {quoteBlock.author}
           </Text>
         )}
@@ -144,7 +146,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
   }
 
   if (block.type === 'divider') {
-    return <Box height="2px" background="light-3" margin={{ vertical: 'medium' }} />;
+    return <Box height="1px" background={ui.line} margin={{ vertical: 'medium' }} />;
   }
 
   if (block.type === 'gallery') {
@@ -163,12 +165,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
         wrap
       >
         {galleryImages.map((img, idx) => (
-          <Box key={idx} width="200px" height="200px" overflow="hidden" round="small">
+          <Box
+            key={idx}
+            width="200px"
+            height="200px"
+            overflow="hidden"
+            style={{ borderRadius: '2px', backgroundColor: ui.sand }}
+          >
             <Image
               src={img.url}
               alt={img.alt}
               fit="cover"
-              style={{ width: '100%', height: '100%' }}
+              style={{ width: '100%', height: '100%', display: 'block' }}
             />
           </Box>
         ))}
@@ -182,8 +190,15 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
 
     if (!product) {
       return (
-        <Box pad="medium" background="light-2" border={{ color: 'light-3' }} round="small" margin={{ vertical: 'medium' }}>
-          <Text size="small" color="text-weak">Product not found</Text>
+        <Box
+          pad="medium"
+          background={ui.sand}
+          border={{ color: ui.line }}
+          round="xsmall"
+          margin={{ vertical: 'medium' }}
+          style={{ borderRadius: '2px' }}
+        >
+          <Text size="small" color={ui.muted}>Product not found</Text>
         </Box>
       );
     }
@@ -193,16 +208,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
     if (layout === 'inline') {
       return (
         <Box
-          pad="small"
-          background="light-1"
-          border={{ color: 'light-3', side: 'left', size: 'medium' }}
+          pad="medium"
+          background={ui.sand}
+          border={{ color: ui.line, side: 'left', size: 'medium' }}
           margin={{ vertical: 'medium' }}
+          style={{ borderRadius: '2px' }}
+          gap="small"
         >
-          <Text as="p" weight="bold" margin={{ bottom: 'small' }}>
+          <Text as="p" weight="bold" margin={{ bottom: 'small' }} style={{ fontFamily: ui.serif, color: ui.ink }}>
             {product.product_name}
           </Text>
-          <Text as="p" color="text-weak">
-            ${product.price.toFixed(2)}
+          <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
+            £{product.price.toFixed(2)}
           </Text>
         </Box>
       );
@@ -212,30 +229,42 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
     return (
       <Box
         pad="medium"
-        background="light-1"
-        border={{ color: 'light-3' }}
-        round="small"
-        margin={{ vertical: 'medium' }}
+        background="white"
+        border={{ color: ui.line }}
         gap="small"
+        margin={{ vertical: 'medium' }}
+        style={{ borderRadius: '2px' }}
       >
         {product.image_url && (
-          <Image
-            src={product.image_url}
-            alt={product.product_name}
+          <Box
             style={{
               width: '100%',
               height: '250px',
-              objectFit: 'cover',
-              borderRadius: '4px',
+              overflow: 'hidden',
+              borderRadius: '2px',
+              backgroundColor: ui.sand,
             }}
-          />
+          >
+            <Image
+              src={product.image_url}
+              alt={product.product_name}
+              fit="cover"
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'block',
+              }}
+            />
+          </Box>
         )}
-        <Text as="h3" margin={{ vertical: 'small' }} weight="bold">
-          {product.product_name}
-        </Text>
-        <Text as="p" size="large" weight="bold" color="accent-1">
-          ${product.price.toFixed(2)}
-        </Text>
+        <Box gap="small">
+          <Text as="h3" margin={{ vertical: 'small' }} weight="bold" style={{ fontFamily: ui.serif, color: ui.ink }}>
+            {product.product_name}
+          </Text>
+          <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
+            £{product.price.toFixed(2)}
+          </Text>
+        </Box>
       </Box>
     );
   }

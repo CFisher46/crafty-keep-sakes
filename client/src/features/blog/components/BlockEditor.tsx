@@ -16,6 +16,7 @@ import {
   GalleryBlock,
   ProductBlock,
 } from '../types';
+import { ui } from '../../../helpers/theme';
 
 interface BlockEditorProps {
   block: ContentBlock;
@@ -87,11 +88,10 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
 
   return (
     <Box
-      border={{ color: 'light-3', side: 'all' }}
+      border={{ color: ui.line, side: 'all' }}
       pad="medium"
       margin={{ bottom: 'medium' }}
-      round="small"
-      background="white"
+      style={{ borderRadius: '2px', backgroundColor: 'white' }}
     >
       <Box
         direction="row"
@@ -104,8 +104,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
           onClick={() => setIsExpanded(!isExpanded)}
           label={
             <Box direction="row" gap="small" align="center">
-              <Text weight="bold">{blockTitle}</Text>
-              <Text size="small" color="text-weak">
+              <Text weight="bold" style={{ color: ui.ink }}>{blockTitle}</Text>
+              <Text size="small" style={{ color: ui.muted }}>
                 {isExpanded ? '▼' : '▶'}
               </Text>
             </Box>
@@ -116,7 +116,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
           icon={<FormClose />}
           onClick={onDelete}
           tip="Delete block"
-          color="status-error"
+          style={{ color: '#d9534f' }}
         />
       </Box>
 
