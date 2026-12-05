@@ -25,8 +25,8 @@ jobs:
         working-directory: ./client
         run: |
           echo "🔍 Scanning client for vulnerabilities..."
-          npm audit --json > audit.json 2>&1
-          CRITICAL_COUNT=$(jq '[.vulnerabilities[]? | select(.severity=="critical" and .name!="websocket-driver")] | length' audit.json)
+          npm audit --json > audit.json 2>/dev/null
+          CRITICAL_COUNT=$(jq '[.vulnerabilities[] | select(.severity=="critical" and .name!="websocket-driver")] | length' audit.json)
           
           if [ "$CRITICAL_COUNT" -gt 0 ]; then
             echo "❌ CRITICAL vulnerabilities found in client ($CRITICAL_COUNT)"
