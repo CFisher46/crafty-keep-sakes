@@ -36,26 +36,45 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     const isCentered = imageBlock.layout === 'center';
     const isFloated = imageBlock.layout === 'left' || imageBlock.layout === 'right';
 
+    // For floated images, use a plain div to avoid Grommet interference
+    if (isFloated) {
+      const floatStyle: React.CSSProperties = {
+        float: imageBlock.layout as 'left' | 'right',
+        width: 'fit-content',
+        marginTop: '0',
+        marginBottom: '16px',
+        marginRight: imageBlock.layout === 'left' ? '16px' : '0',
+        marginLeft: imageBlock.layout === 'right' ? '16px' : '0',
+      };
+
+      return (
+        <div style={floatStyle}>
+          <Image
+            src={image.url}
+            alt={image.alt}
+            style={{
+              width: sizeConfig.width,
+              height: 'auto',
+              borderRadius: '4px',
+              display: 'block',
+            }}
+          />
+          {imageBlock.caption && (
+            <Text size="small" color="text-weak" margin={{ top: 'small' }} style={{ maxWidth: sizeConfig.width }}>
+              {imageBlock.caption}
+            </Text>
+          )}
+        </div>
+      );
+    }
+
+    // For centered and full-width, use Grommet Box
     const floatStyle: React.CSSProperties = {
       marginTop: '16px',
       marginBottom: '16px',
       marginLeft: 'auto',
       marginRight: 'auto',
     };
-
-    if (isFloated) {
-      floatStyle.float = imageBlock.layout as 'left' | 'right';
-      floatStyle.width = 'fit-content';
-      if (imageBlock.layout === 'left') {
-        floatStyle.marginRight = '16px';
-        floatStyle.marginLeft = '0';
-      } else {
-        floatStyle.marginLeft = '16px';
-        floatStyle.marginRight = '0';
-      }
-      floatStyle.marginTop = '0';
-      floatStyle.marginBottom = '16px';
-    }
 
     return (
       <Box
