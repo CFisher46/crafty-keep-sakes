@@ -288,19 +288,29 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
 
           {block.type === 'product' && (
             <Box gap="medium">
+              {availableProducts.length === 0 && (
+                <Box pad="small" background="light-2" round="small">
+                  <Text size="small" color="status-warning">Loading products...</Text>
+                </Box>
+              )}
               <FormField label="Select Product">
                 <Select
                   options={[
                     { label: 'Select a product...', value: 0 },
-                    ...availableProducts.map((product) => ({
-                      label: `${product.product_name}`,
-                      value: product.id,
-                    })),
+                    ...availableProducts.map((product) => {
+                      console.log('Product option:', product);
+                      return {
+                        label: product.product_name,
+                        value: product.id,
+                      };
+                    }),
                   ]}
                   value={(block as ProductBlock).productId}
                   onChange={({ option }) => {
+                    console.log('Selected option:', option);
                     const selectedId = option?.value || 0;
                     const selectedProduct = availableProducts.find((p) => p.id === selectedId);
+                    console.log('Selected product:', selectedProduct);
                     const productBlock = block as ProductBlock;
                     const updated: ProductBlock = {
                       ...productBlock,
