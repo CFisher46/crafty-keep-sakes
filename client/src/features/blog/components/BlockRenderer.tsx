@@ -37,8 +37,10 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     const isFloated = imageBlock.layout === 'left' || imageBlock.layout === 'right';
 
     const floatStyle: React.CSSProperties = {
-      marginVertical: '16px',
-      marginHorizontal: 'auto',
+      marginTop: '16px',
+      marginBottom: '16px',
+      marginLeft: 'auto',
+      marginRight: 'auto',
     };
 
     if (isFloated) {
