@@ -998,6 +998,7 @@ export function BlogCreatePage() {
                       onUpdate={(updatedBlock) => handleUpdateBlock(block.id, updatedBlock)}
                       onDelete={() => handleDeleteBlock(block.id)}
                       availableImages={availableImages}
+                      allBlocks={blocks}
                     />
                   ))}
                 </div>
