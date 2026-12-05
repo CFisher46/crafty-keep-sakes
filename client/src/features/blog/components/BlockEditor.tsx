@@ -294,21 +294,10 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 </Box>
               )}
               <FormField label="Select Product">
-                <Select
-                  options={[
-                    { label: 'Select a product...', value: 0 },
-                    ...availableProducts.map((product) => {
-                      console.log('Product option:', product);
-                      return {
-                        label: product.product_name,
-                        value: product.id,
-                      };
-                    }),
-                  ]}
+                <select
                   value={(block as ProductBlock).productId}
-                  onChange={({ option }) => {
-                    console.log('Selected option:', option);
-                    const selectedId = option?.value || 0;
+                  onChange={(e) => {
+                    const selectedId = parseInt(e.target.value) || 0;
                     const selectedProduct = availableProducts.find((p) => p.id === selectedId);
                     console.log('Selected product:', selectedProduct);
                     const productBlock = block as ProductBlock;
@@ -319,8 +308,22 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                     };
                     onUpdate(updated);
                   }}
-                  valueKey={{ key: 'value', reduce: true }}
-                />
+                  style={{
+                    padding: '8px 12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px',
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                    width: '100%',
+                  }}
+                >
+                  <option value={0}>Select a product...</option>
+                  {availableProducts.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.product_name}
+                    </option>
+                  ))}
+                </select>
               </FormField>
 
               <FormField label="Layout">
