@@ -1037,13 +1037,13 @@ export function BlogCreatePage() {
         </Box>
 
         {/* RIGHT COLUMN: Live Preview */}
-        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '80px', zIndex: 101, alignSelf: 'start' }}>
+        <Box as="section" gap="xsmall" aria-label="Live blog preview" style={{ position: 'sticky', top: '219px', zIndex: 101, alignSelf: 'start' }}>
           <Text style={metaStyle}>Live preview</Text>
           <Box
             pad="medium"
             gap="small"
             background="white"
-            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: 'calc(100vh - 180px)', overflowY: 'auto', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+            style={{ border: `1px solid ${ui.line}`, borderRadius: '2px', maxHeight: 'calc(100vh - 300px)', overflowY: 'auto', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
           >
             <Text
               as="h2"
