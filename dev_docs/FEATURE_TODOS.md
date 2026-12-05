@@ -138,6 +138,10 @@ Purpose: Document new/next features and improvements to ensure the requirements 
     -   AS an ADMIN i need to be able to add a new product and NOT have to specify a quantity since some products are not stocked they are hand crafted.   
     -   Quantity is optional when creating a product and defaults to zero in the existing stock field; this does not add a made-to-order flag.
 
+-   [ ] Change the Blog so that images can be placed within the body of the blog and not just be at the bottom of the page.
+
+-   [ ] A means to select a product to link into a blog post and place it in a user specified location
+
 ## Bugs
 
 -   [x] TotalDue on Invoice seems to be a different value to that of the product.
@@ -164,6 +168,10 @@ Purpose: Document new/next features and improvements to ensure the requirements 
 
 -   [x] Users are allowed to place an oerder without having an address on their profile or adding an override address when on the checkout screen. Need to block the checkout process if the profile address is empy and maybe add a notification in for the user to be promted to add one
     -   Checkout now requires address line 1, town and postcode, with a prompt to complete the profile address or enter an override.
+
+-   [x] Product review panel blocks the buttons to add to basket on smaller resolution screens
+    - Product details now use a shrinkable responsive grid at narrow widths.
+
 
 ## Adhoc TODOs
 
