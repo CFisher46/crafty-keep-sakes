@@ -54,12 +54,12 @@ jobs:
         working-directory: ./server
         run: |
           echo "🔍 Scanning server production dependencies for vulnerabilities..."
-          AUDIT_JSON=$(npm audit --json --production 2>/dev/null)
+          AUDIT_JSON=$(npm audit --json --omit=dev 2>/dev/null)
           CRITICAL_COUNT=$(echo "$AUDIT_JSON" | jq '[.vulnerabilities[]? | select(.severity=="critical" or .severity=="high")] | length' 2>/dev/null || echo "0")
           
           if [ "$CRITICAL_COUNT" -gt 0 ]; then
             echo "❌ CRITICAL/HIGH vulnerabilities found in production dependencies ($CRITICAL_COUNT)"
-            npm audit --production
+            npm audit --omit=dev
             exit 1
           else
             echo "✅ No critical/high vulnerabilities in production dependencies"
