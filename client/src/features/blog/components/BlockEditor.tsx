@@ -13,7 +13,7 @@ interface BlockEditorProps {
   block: ContentBlock;
   onUpdate: (block: ContentBlock) => void;
   onDelete: () => void;
-  availableImages: Array<{ id: string; url: string; alt: string }>;
+  availableImages: Array<{ url: string; alt: string }>;
 }
 
 export const BlockEditor: React.FC<BlockEditorProps> = ({
@@ -24,8 +24,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
-  const handleParagraphUpdate = (content: string) => {
-    const updated = { ...block, content } as ParagraphBlock;
+  const handleParagraphUpdate = (text: string) => {
+    const updated = { ...block, text } as ParagraphBlock;
     onUpdate(updated);
   };
 
@@ -39,14 +39,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
     onUpdate(updated);
   };
 
-  const toggleGalleryImage = (imageId: string) => {
+  const toggleGalleryImage = (imageIndex: number) => {
     const gallery = block as GalleryBlock;
-    const imageIds = gallery.imageIds || [];
+    const imageIndexes = gallery.imageIndexes || [];
     const updated = {
       ...gallery,
-      imageIds: imageIds.includes(imageId)
-        ? imageIds.filter(id => id !== imageId)
-        : [...imageIds, imageId],
+      imageIndexes: imageIndexes.includes(imageIndex)
+        ? imageIndexes.filter(idx => idx !== imageIndex)
+        : [...imageIndexes, imageIndex],
     } as GalleryBlock;
     onUpdate(updated);
   };
@@ -77,7 +77,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 Content
               </label>
               <textarea
-                value={(block as ParagraphBlock).content}
+                value={(block as ParagraphBlock).text}
                 onChange={(e) => handleParagraphUpdate(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
                 rows={4}
@@ -93,14 +93,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   Image
                 </label>
                 <select
-                  value={(block as ImageBlock).imageId}
-                  onChange={(e) => handleImageUpdate('imageId', e.target.value)}
+                  value={(block as ImageBlock).imageIndex}
+                  onChange={(e) => handleImageUpdate('imageIndex', Number(e.target.value))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">Select an image...</option>
-                  {availableImages.map((img) => (
-                    <option key={img.id} value={img.id}>
-                      {img.alt || img.id}
+                  {availableImages.map((img, idx) => (
+                    <option key={idx} value={idx}>
+                      {img.alt || `Image ${idx + 1}`}
                     </option>
                   ))}
                 </select>
@@ -119,7 +119,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 >
                   <option value="left">Left aligned</option>
                   <option value="right">Right aligned</option>
-                  <option value="full">Full width</option>
+                  <option value="full-width">Full width</option>
                   <option value="center">Centered</option>
                 </select>
               </div>
@@ -163,8 +163,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   Quote Text
                 </label>
                 <textarea
-                  value={(block as QuoteBlock).content}
-                  onChange={(e) => handleQuoteUpdate('content', e.target.value)}
+                  value={(block as QuoteBlock).text}
+                  onChange={(e) => handleQuoteUpdate('text', e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
                   rows={3}
                   placeholder="Enter quote..."
@@ -177,8 +177,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 </label>
                 <input
                   type="text"
-                  value={(block as QuoteBlock).attribution || ''}
-                  onChange={(e) => handleQuoteUpdate('attribution', e.target.value)}
+                  value={(block as QuoteBlock).author || ''}
+                  onChange={(e) => handleQuoteUpdate('author', e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Who said this?"
                 />
@@ -201,17 +201,15 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 {availableImages.length === 0 ? (
                   <p className="text-gray-500 text-sm">No images available</p>
                 ) : (
-                  availableImages.map((img) => (
-                    <label key={img.id} className="flex items-center gap-2">
+                  availableImages.map((img, idx) => (
+                    <label key={idx} className="flex items-center gap-2">
                       <input
                         type="checkbox"
-                        checked={((block as GalleryBlock).imageIds || []).includes(
-                          img.id
-                        )}
-                        onChange={() => toggleGalleryImage(img.id)}
+                        checked={((block as GalleryBlock).imageIndexes || []).includes(idx)}
+                        onChange={() => toggleGalleryImage(idx)}
                         className="w-4 h-4"
                       />
-                      <span className="text-sm">{img.alt || img.id}</span>
+                      <span className="text-sm">{img.alt || `Image ${idx + 1}`}</span>
                     </label>
                   ))
                 )}

@@ -832,7 +832,6 @@ export function BlogCreatePage() {
   };
 
   const availableImages = selectedImages.map((image, index) => ({
-    id: String(index),
     url: selectedImagePreviewUrls[index] || '',
     alt: image.name,
   }));

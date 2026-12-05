@@ -3,7 +3,7 @@ import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, Ima
 
 interface BlockRendererProps {
   block: ContentBlock;
-  images: Array<{ id: string; url: string; alt: string }>;
+  images: Array<{ url: string; alt: string }>;
 }
 
 const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
@@ -19,7 +19,7 @@ const getLayoutClasses = (layout: ImageLayout): string => {
   const layoutMap: Record<ImageLayout, string> = {
     left: 'float-left mr-4 mb-4',
     right: 'float-right ml-4 mb-4',
-    full: 'w-full mb-4',
+    'full-width': 'w-full mb-4',
     center: 'mx-auto mb-4',
   };
   return layoutMap[layout];
@@ -29,14 +29,14 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
   if (block.type === 'paragraph') {
     return (
       <p className="text-gray-800 leading-relaxed mb-4">
-        {(block as ParagraphBlock).content}
+        {(block as ParagraphBlock).text}
       </p>
     );
   }
 
   if (block.type === 'image') {
     const imageBlock = block as ImageBlock;
-    const image = images.find((img) => img.id === imageBlock.imageId);
+    const image = images[imageBlock.imageIndex];
 
     if (!image) return null;
 
@@ -63,9 +63,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
     const quoteBlock = block as QuoteBlock;
     return (
       <blockquote className="border-l-4 border-blue-500 pl-4 py-2 my-4 bg-gray-50 italic text-gray-700">
-        <p className="mb-2">"{quoteBlock.content}"</p>
-        {quoteBlock.attribution && (
-          <p className="text-sm text-gray-600">— {quoteBlock.attribution}</p>
+        <p className="mb-2">"{quoteBlock.text}"</p>
+        {quoteBlock.author && (
+          <p className="text-sm text-gray-600">— {quoteBlock.author}</p>
         )}
       </blockquote>
     );
@@ -77,16 +77,16 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
 
   if (block.type === 'gallery') {
     const galleryBlock = block as GalleryBlock;
-    const galleryImages = images.filter((img) =>
-      galleryBlock.imageIds.includes(img.id)
-    );
+    const galleryImages = galleryBlock.imageIndexes
+      .map((idx) => images[idx])
+      .filter((img) => img !== undefined);
 
     if (galleryImages.length === 0) return null;
 
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-6">
-        {galleryImages.map((img) => (
-          <div key={img.id} className="rounded-lg overflow-hidden">
+        {galleryImages.map((img, idx) => (
+          <div key={idx} className="rounded-lg overflow-hidden">
             <img
               src={img.url}
               alt={img.alt}

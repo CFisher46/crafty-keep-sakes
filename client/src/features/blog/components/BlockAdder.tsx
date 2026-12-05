@@ -16,14 +16,14 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
         newBlock = {
           id: generateBlockId(),
           type: 'paragraph',
-          content: '',
+          text: '',
         };
         break;
       case 'image':
         newBlock = {
           id: generateBlockId(),
           type: 'image',
-          imageId: '',
+          imageIndex: 0,
           layout: 'center',
           size: 'medium',
           caption: undefined,
@@ -33,8 +33,8 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
         newBlock = {
           id: generateBlockId(),
           type: 'quote',
-          content: '',
-          attribution: undefined,
+          text: '',
+          author: undefined,
         };
         break;
       case 'divider':
@@ -47,7 +47,7 @@ export const BlockAdder: React.FC<BlockAdderProps> = ({ onAddBlock }) => {
         newBlock = {
           id: generateBlockId(),
           type: 'gallery',
-          imageIds: [],
+          imageIndexes: [],
         };
         break;
       default:
