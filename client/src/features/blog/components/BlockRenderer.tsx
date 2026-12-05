@@ -6,7 +6,14 @@ import { ui } from '../../../helpers/theme';
 interface BlockRendererProps {
   block: ContentBlock;
   images: Array<{ url: string; alt: string }>;
-  products?: Array<{ id: number; product_name: string; price: number; image_url?: string }>;
+  products?: Array<{ 
+    id: number | string; 
+    product_name: string; 
+    price: number; 
+    image_url?: string;
+    on_sale?: boolean;
+    sale_percent?: number;
+  }>;
 }
 
 const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
@@ -204,6 +211,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
     }
 
     const layout = productBlock.layout || 'card';
+    const salePrice = product.on_sale && product.sale_percent 
+      ? product.price * (1 - product.sale_percent / 100) 
+      : product.price;
 
     if (layout === 'inline') {
       return (
@@ -215,12 +225,47 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
           style={{ borderRadius: '2px' }}
           gap="small"
         >
-          <Text as="p" weight="bold" margin={{ bottom: 'small' }} style={{ fontFamily: ui.serif, color: ui.ink }}>
-            {product.product_name}
-          </Text>
-          <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
-            £{product.price.toFixed(2)}
-          </Text>
+          <Box gap="xsmall">
+            <Text as="p" weight="bold" margin="none" style={{ fontFamily: ui.serif, color: ui.ink }}>
+              {product.product_name}
+            </Text>
+            {product.on_sale && (
+              <Text size="xsmall" weight="bold" style={{ color: '#d9534f', letterSpacing: '0.08em' }}>
+                {product.sale_percent}% OFF
+              </Text>
+            )}
+          </Box>
+          <Box direction="row" gap="small" align="baseline" wrap>
+            {product.on_sale ? (
+              <>
+                <Text as="p" size="small" weight="bold" style={{ textDecoration: 'line-through', color: ui.muted }}>
+                  £{product.price.toFixed(2)}
+                </Text>
+                <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
+                  £{salePrice.toFixed(2)}
+                </Text>
+              </>
+            ) : (
+              <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
+                £{product.price.toFixed(2)}
+              </Text>
+            )}
+          </Box>
+          <a 
+            href={`/Shop?product=${product.id}`} 
+            style={{
+              display: 'inline-block',
+              marginTop: '8px',
+              color: ui.accent,
+              textDecoration: 'underline',
+              fontSize: '12px',
+              fontWeight: 500,
+              letterSpacing: '0.08em',
+              cursor: 'pointer',
+            }}
+          >
+            View Product →
+          </a>
         </Box>
       );
     }
@@ -235,35 +280,84 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
         margin={{ vertical: 'medium' }}
         style={{ borderRadius: '2px' }}
       >
-        {product.image_url && (
-          <Box
-            style={{
-              width: '100%',
-              height: '250px',
-              overflow: 'hidden',
-              borderRadius: '2px',
-              backgroundColor: ui.sand,
-            }}
-          >
-            <Image
-              src={product.image_url}
-              alt={product.product_name}
-              fit="cover"
+        <Box style={{ position: 'relative' }}>
+          {product.image_url && (
+            <Box
               style={{
                 width: '100%',
-                height: '100%',
-                display: 'block',
+                height: '250px',
+                overflow: 'hidden',
+                borderRadius: '2px',
+                backgroundColor: ui.sand,
               }}
-            />
-          </Box>
-        )}
+            >
+              <Image
+                src={product.image_url}
+                alt={product.product_name}
+                fit="cover"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'block',
+                }}
+              />
+            </Box>
+          )}
+          {product.on_sale && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '12px',
+                left: '12px',
+                background: ui.ink,
+                color: 'white',
+                fontSize: '11px',
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                padding: '4px 10px',
+                borderRadius: '2px',
+                fontWeight: 600,
+              }}
+            >
+              {product.sale_percent}% off
+            </div>
+          )}
+        </Box>
         <Box gap="small">
           <Text as="h3" margin={{ vertical: 'small' }} weight="bold" style={{ fontFamily: ui.serif, color: ui.ink }}>
             {product.product_name}
           </Text>
-          <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
-            £{product.price.toFixed(2)}
-          </Text>
+          <Box direction="row" gap="small" align="baseline" wrap>
+            {product.on_sale ? (
+              <>
+                <Text as="p" size="small" style={{ textDecoration: 'line-through', color: ui.muted }}>
+                  £{product.price.toFixed(2)}
+                </Text>
+                <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
+                  £{salePrice.toFixed(2)}
+                </Text>
+              </>
+            ) : (
+              <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
+                £{product.price.toFixed(2)}
+              </Text>
+            )}
+          </Box>
+          <a 
+            href={`/Shop?product=${product.id}`} 
+            style={{
+              display: 'inline-block',
+              color: ui.accent,
+              textDecoration: 'underline',
+              fontSize: '12px',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              marginTop: '8px',
+              cursor: 'pointer',
+            }}
+          >
+            View Product & Buy →
+          </a>
         </Box>
       </Box>
     );

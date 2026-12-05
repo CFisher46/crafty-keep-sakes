@@ -715,7 +715,14 @@ export function BlogCreatePage() {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [availableProducts, setAvailableProducts] = useState<Array<{ id: number; product_name: string; price: number; image_url?: string }>>([]);
+  const [availableProducts, setAvailableProducts] = useState<Array<{ 
+    id: number; 
+    product_name: string; 
+    price: number; 
+    image_url?: string;
+    on_sale?: boolean;
+    sale_percent?: number;
+  }>>([]);
 
   useEffect(() => {
     const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
@@ -762,6 +769,8 @@ export function BlogCreatePage() {
               product_name: product.product_name,
               price: product.price || 0,
               image_url: imageUrl,
+              on_sale: product.on_sale || false,
+              sale_percent: product.sale_percent || 0,
             };
           });
           console.log('Processed products:', processed);

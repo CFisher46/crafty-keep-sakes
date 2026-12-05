@@ -5,7 +5,14 @@ import { BlockRenderer } from './BlockRenderer';
 interface ContentBlockComposition {
   blocks: ContentBlock[];
   images: Array<{ url: string; alt: string }>;
-  products?: Array<{ id: number; product_name: string; price: number; image_url?: string }>;
+  products?: Array<{ 
+    id: number | string; 
+    product_name: string; 
+    price: number; 
+    image_url?: string;
+    on_sale?: boolean;
+    sale_percent?: number;
+  }>;
 }
 
 export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [] }) => {
