@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
-  Button,
   FormField,
   Text,
-  TextArea,
   TextInput,
   Image,
   Layer,
@@ -14,10 +12,9 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { RootState } from '../../store';
 import { buildApiUrl } from '../../api/apiPath';
 import { ui } from '../../helpers/theme';
-import { buttonStyles } from '../../helpers/formatting';
 import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
-import { BlockEditor, BlockRenderer, BlockAdder, ComposedBlockRenderer } from './components';
+import { BlockEditor, BlockAdder, ComposedBlockRenderer } from './components';
 import { ContentBlock } from './types';
 
 type BlogImage = {
@@ -86,20 +83,6 @@ const parseBlogContent = (content: string): BlogContentPart[] => {
   }
 
   return parts;
-};
-
-const normalizeBlogImageMarkers = (content: string) => {
-  const placedImageIndexes = new Set<number>();
-
-  return content.replace(
-    /\[\[blog-image:(\d+):(left|right)\]\]/g,
-    (marker, imageIndex: string) => {
-      const index = Number(imageIndex);
-      if (placedImageIndexes.has(index)) return '';
-      placedImageIndexes.add(index);
-      return marker;
-    }
-  );
 };
 
 const getPlacedImageIndexes = (content: string) =>

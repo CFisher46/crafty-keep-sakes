@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from 'grommet';
-import { ContentBlock, ImageBlock } from '../types';
+import { ContentBlock } from '../types';
 import { BlockRenderer } from './BlockRenderer';
 
 interface BlogContentComposerProps {
