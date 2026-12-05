@@ -45,8 +45,14 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images }) =
 
     if (isFloated) {
       floatStyle.float = imageBlock.layout as 'left' | 'right';
-      floatStyle.marginRight = imageBlock.layout === 'left' ? '16px' : '0';
-      floatStyle.marginLeft = imageBlock.layout === 'right' ? '16px' : '0';
+      floatStyle.width = 'fit-content';
+      if (imageBlock.layout === 'left') {
+        floatStyle.marginRight = '16px';
+        floatStyle.marginLeft = '0';
+      } else {
+        floatStyle.marginLeft = '16px';
+        floatStyle.marginRight = '0';
+      }
       floatStyle.marginTop = '0';
       floatStyle.marginBottom = '16px';
     }
