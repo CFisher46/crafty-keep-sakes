@@ -268,6 +268,8 @@ function BlogContentBody({
       alt: title,
     }));
     
+    console.log('Rendering blog with blocks:', { blockCount: parsedBlocks.length, imageCount: transformedImages.length });
+    
     return (
       <div style={{ lineHeight: 1.8, color: ui.ink }}>
         <ComposedBlockRenderer blocks={parsedBlocks} images={transformedImages} />
