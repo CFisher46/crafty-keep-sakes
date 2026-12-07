@@ -132,8 +132,17 @@ const normalizePostPayload = (body: BlogPostPayload | undefined) => {
   // Handle both new block-based format and legacy content format
   let content = '';
   if (body?.blocks) {
-    // New block-based format
-    content = convertBlocksToContent(body.blocks);
+    // New block-based format - blocks come as JSON string from FormData
+    try {
+      let blocks = body.blocks;
+      if (typeof blocks === 'string') {
+        blocks = JSON.parse(blocks);
+      }
+      content = convertBlocksToContent(blocks as BlogBlock[]);
+    } catch (error) {
+      console.error('Failed to parse blocks:', error);
+      content = '';
+    }
   } else {
     // Legacy format
     content = String(body?.content ?? '').trim();
