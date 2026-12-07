@@ -236,6 +236,7 @@ router.get('/posts', async (req, res) => {
 
         return {
           ...postRecord,
+          blocks: postRecord.blocks ? (typeof postRecord.blocks === 'string' ? postRecord.blocks : JSON.stringify(postRecord.blocks)) : null,
           images: Array.isArray(imagesRows) ? imagesRows : [],
           comments: Array.isArray(commentsRows) ? commentsRows : [],
           reaction_counts: {
@@ -299,6 +300,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
       title: post?.title ?? payload.title,
       summary: post?.summary ?? payload.summary,
       content: post?.content ?? payload.content,
+      blocks: payload.blocks ? (typeof payload.blocks === 'string' ? payload.blocks : JSON.stringify(payload.blocks)) : null,
       author_id: post?.author_id ?? Number(getRequestUser(req)?.id ?? 0),
       created_at: post?.created_at ?? new Date().toISOString(),
       images: files.map((file, index) => ({
