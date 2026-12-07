@@ -93,6 +93,27 @@ const getPlacedImageIndexes = (content: string) =>
       .map((part) => part.imageIndex)
   );
 
+const getPlacedImageIndexesFromBlocks = (blocksJson: string | null | undefined): Set<number> => {
+  if (!blocksJson) return new Set();
+  
+  try {
+    const blocks = JSON.parse(blocksJson) as ContentBlock[];
+    const indexes = new Set<number>();
+    
+    blocks.forEach(block => {
+      if (block.type === 'image') {
+        indexes.add((block as any).imageIndex);
+      } else if (block.type === 'gallery') {
+        ((block as any).imageIndexes || []).forEach((idx: number) => indexes.add(idx));
+      }
+    });
+    
+    return indexes;
+  } catch {
+    return new Set();
+  }
+};
+
 function NewBadge() {
   return (
     <Box
@@ -359,7 +380,9 @@ function BlogPage() {
     () => posts.find((post) => post.id === selectedPostId) ?? null,
     [posts, selectedPostId]
   );
-  const inlineImageIndexes = getPlacedImageIndexes(selectedPost?.content ?? '');
+  const inlineImageIndexes = selectedPost?.blocks
+    ? getPlacedImageIndexesFromBlocks(selectedPost.blocks)
+    : getPlacedImageIndexes(selectedPost?.content ?? '');
   const bottomImages = selectedPost
     ? selectedPost.images
         .map((image, index) => ({ image, index }))
