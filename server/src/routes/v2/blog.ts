@@ -19,6 +19,7 @@ type BlogPostPayload = {
   title?: unknown;
   summary?: unknown;
   content?: unknown;
+  blocks?: unknown;
 };
 
 type BlogPostRecord = {
@@ -85,10 +86,50 @@ const normalizeBlogImageMarkers = (content: string) => {
   );
 };
 
+const convertBlocksToContent = (blocks: unknown): string => {
+  if (!Array.isArray(blocks)) {
+    return '';
+  }
+
+  return blocks
+    .map((block: any) => {
+      if (!block || typeof block !== 'object') return '';
+
+      switch (block.type) {
+        case 'paragraph':
+          return block.text || '';
+        case 'quote':
+          return `"${block.text}"${block.author ? ` - ${block.author}` : ''}`;
+        case 'image':
+          return `[Image: ${block.caption || 'No caption'}]`;
+        case 'gallery':
+          return '[Gallery]';
+        case 'product':
+          return `[Product: ${block.productName || 'Unknown'}]`;
+        case 'divider':
+          return '---';
+        default:
+          return '';
+      }
+    })
+    .filter((text) => text.trim())
+    .join('\n\n');
+};
+
 const normalizePostPayload = (body: BlogPostPayload | undefined) => {
   const title = String(body?.title ?? '').trim();
   const summary = String(body?.summary ?? '').trim();
-  const content = normalizeBlogImageMarkers(String(body?.content ?? '').trim());
+
+  // Handle both new block-based format and legacy content format
+  let content = '';
+  if (body?.blocks) {
+    // New block-based format
+    content = convertBlocksToContent(body.blocks);
+  } else {
+    // Legacy format
+    content = String(body?.content ?? '').trim();
+    content = normalizeBlogImageMarkers(content);
+  }
 
   if (!title || !content) {
     throw new Error('Title and content are required');

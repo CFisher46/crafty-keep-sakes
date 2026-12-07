@@ -64,6 +64,15 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
         }
 
         // For non-linked blocks, render normally
+        // But skip if this paragraph is linked to any image
+        if (block.type === 'paragraph') {
+          const paraBlock = block as ParagraphBlock;
+          if (paraBlock.linkedImageId) {
+            // This paragraph is linked to an image, it should have been processed above
+            return null;
+          }
+        }
+
         return (
           <div key={block.id}>
             <BlockRenderer block={block} images={images} products={products} />
