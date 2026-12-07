@@ -35,6 +35,7 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
 
           // If there are linked paragraphs, render in a grid layout
           if (linkedParagraphs.length > 0) {
+            processed.add(imageBlock.id);
             linkedParagraphs.forEach((p) => processed.add(p.id));
 
             return (
