@@ -184,6 +184,7 @@ describe('blog v2 routes', () => {
       'Post with inline image',
       'Opening text after image.',
       'Opening [[blog-image:0:right]] text  after image.',
+      null,
       1,
     ]);
   });
