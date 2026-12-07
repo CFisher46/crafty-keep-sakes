@@ -294,11 +294,13 @@ CREATE TABLE IF NOT EXISTS blog_posts_v2 (
   title VARCHAR(255) NOT NULL,
   summary VARCHAR(500) NULL,
   content TEXT NOT NULL,
+  blocks JSON NULL,
   author_id BIGINT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_blog_posts_v2_author (author_id, created_at),
+  KEY idx_blog_posts_v2_created_at (created_at),
   CONSTRAINT fk_blog_posts_v2_author FOREIGN KEY (author_id) REFERENCES users_v2(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

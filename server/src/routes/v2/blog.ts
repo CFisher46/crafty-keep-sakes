@@ -36,6 +36,7 @@ type BlogPostRecord = {
   title: string;
   summary: string;
   content: string;
+  blocks?: string | null;
   author_id?: number;
   created_at?: string;
 };
@@ -131,14 +132,17 @@ const normalizePostPayload = (body: BlogPostPayload | undefined) => {
 
   // Handle both new block-based format and legacy content format
   let content = '';
+  let blocks: BlogBlock[] | null = null;
+  
   if (body?.blocks) {
     // New block-based format - blocks come as JSON string from FormData
     try {
-      let blocks = body.blocks;
-      if (typeof blocks === 'string') {
-        blocks = JSON.parse(blocks);
+      let parsedBlocks = body.blocks;
+      if (typeof parsedBlocks === 'string') {
+        parsedBlocks = JSON.parse(parsedBlocks);
       }
-      content = convertBlocksToContent(blocks as BlogBlock[]);
+      blocks = Array.isArray(parsedBlocks) ? (parsedBlocks as BlogBlock[]) : null;
+      content = convertBlocksToContent(blocks || []);
     } catch (error) {
       console.error('Failed to parse blocks:', error);
       content = '';
@@ -162,6 +166,7 @@ const normalizePostPayload = (body: BlogPostPayload | undefined) => {
     title,
     summary: summary || textContent.slice(0, 180) || title,
     content,
+    blocks,
   };
 };
 
@@ -173,6 +178,7 @@ router.get('/posts', async (req, res) => {
         bp.title,
         bp.summary,
         bp.content,
+        bp.blocks,
         bp.author_id,
         TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, ''))) AS author_name,
         bp.created_at
@@ -256,8 +262,8 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
     const files = Array.isArray(req.files) ? req.files : [];
 
     const [insertResult] = await db.query(
-      'INSERT INTO blog_posts_v2 (title, summary, content, author_id) VALUES (?, ?, ?, ?)',
-      [payload.title, payload.summary, payload.content, Number(getRequestUser(req)?.id ?? 0)]
+      'INSERT INTO blog_posts_v2 (title, summary, content, blocks, author_id) VALUES (?, ?, ?, ?, ?)',
+      [payload.title, payload.summary, payload.content, payload.blocks ? JSON.stringify(payload.blocks) : null, Number(getRequestUser(req)?.id ?? 0)]
     );
 
     const postId = (insertResult as InsertResult | undefined)?.insertId ?? 0;
@@ -282,7 +288,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
     }
 
     const [postRows] = await db.query(
-      'SELECT id, title, summary, content, author_id, created_at FROM blog_posts_v2 WHERE id = ?',
+      'SELECT id, title, summary, content, blocks, author_id, created_at FROM blog_posts_v2 WHERE id = ?',
       [postId]
     );
 
