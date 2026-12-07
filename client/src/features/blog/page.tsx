@@ -16,6 +16,8 @@ import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
 import { BlockEditor, BlockAdder, ComposedBlockRenderer } from './components';
 import { ContentBlock } from './types';
+import { getPlacedImageIndexes, getPlacedImageIndexesFromBlocks, transformImagesToBlockFormat, parseBlogContent } from './imageUtils';
+import { typographyStyles as blogTypography } from './components/blockStyles';
 
 type BlogImage = {
   id?: number;
@@ -50,69 +52,7 @@ type BlogPost = {
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString() : 'Recently';
 
-const metaStyle = {
-  fontSize: '11px',
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase' as const,
-  color: ui.muted,
-};
-
-type BlogContentPart =
-  | { type: 'text'; value: string }
-  | { type: 'image'; imageIndex: number; alignment: 'left' | 'right' };
-
-const parseBlogContent = (content: string): BlogContentPart[] => {
-  const parts: BlogContentPart[] = [];
-  const markerPattern = /\[\[blog-image:(\d+):(left|right)\]\]/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = markerPattern.exec(content)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({ type: 'text', value: content.slice(lastIndex, match.index) });
-    }
-    parts.push({
-      type: 'image',
-      imageIndex: Number(match[1]),
-      alignment: match[2] === 'left' ? 'left' : 'right',
-    });
-    lastIndex = markerPattern.lastIndex;
-  }
-
-  if (lastIndex < content.length || parts.length === 0) {
-    parts.push({ type: 'text', value: content.slice(lastIndex) });
-  }
-
-  return parts;
-};
-
-const getPlacedImageIndexes = (content: string) =>
-  new Set(
-    parseBlogContent(content)
-      .filter((part): part is Extract<BlogContentPart, { type: 'image' }> => part.type === 'image')
-      .map((part) => part.imageIndex)
-  );
-
-const getPlacedImageIndexesFromBlocks = (blocksJson: string | null | undefined): Set<number> => {
-  if (!blocksJson) return new Set();
-  
-  try {
-    const blocks = JSON.parse(blocksJson) as ContentBlock[];
-    const indexes = new Set<number>();
-    
-    blocks.forEach(block => {
-      if (block.type === 'image') {
-        indexes.add((block as any).imageIndex);
-      } else if (block.type === 'gallery') {
-        ((block as any).imageIndexes || []).forEach((idx: number) => indexes.add(idx));
-      }
-    });
-    
-    return indexes;
-  } catch {
-    return new Set();
-  }
-};
+const metaStyle = blogTypography.meta;
 
 function NewBadge() {
   return (
@@ -283,11 +223,7 @@ function BlogContentBody({
 
   // If we have blocks, render using ComposedBlockRenderer
   if (parsedBlocks && parsedBlocks.length > 0) {
-    // Transform images to match ComposedBlockRenderer format
-    const transformedImages = images.map((img) => ({
-      url: img.image_url,
-      alt: title,
-    }));
+    const transformedImages = transformImagesToBlockFormat(images);
     
     console.log('Rendering blog with blocks:', { blockCount: parsedBlocks.length, imageCount: transformedImages.length });
     

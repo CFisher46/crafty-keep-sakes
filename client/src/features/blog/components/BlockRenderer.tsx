@@ -1,7 +1,14 @@
 import React from 'react';
 import { Box, Image, Text } from 'grommet';
-import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ProductBlock, ImageSize } from '../types';
+import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ProductBlock } from '../types';
 import { ui } from '../../../helpers/theme';
+import {
+  getSizeClasses,
+  floatContainerStyle,
+  getFloatDivStyle,
+  linkStyle,
+} from './blockStyles';
+import { PriceDisplay } from './PriceDisplay';
 
 interface BlockRendererProps {
   block: ContentBlock;
@@ -16,15 +23,6 @@ interface BlockRendererProps {
   }>;
 }
 
-const getSizeClasses = (size: ImageSize): { width: string; height: string } => {
-  const sizeMap: Record<ImageSize, { width: string; height: string }> = {
-    small: { width: '200px', height: 'auto' },
-    medium: { width: '320px', height: 'auto' },
-    large: { width: '500px', height: 'auto' },
-  };
-  return sizeMap[size];
-};
-
 export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, products = [] }) => {
   if (block.type === 'paragraph') {
     const paraBlock = block as ParagraphBlock;
@@ -32,15 +30,8 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
 
     if (layout === 'float-left' || layout === 'float-right') {
       return (
-        <div style={{ display: 'flow-root', marginTop: '0', marginBottom: '16px' }}>
-          <div
-            style={{
-              float: layout === 'float-left' ? 'left' : 'right',
-              marginRight: layout === 'float-left' ? '16px' : '0',
-              marginLeft: layout === 'float-right' ? '16px' : '0',
-              maxWidth: '45%',
-            }}
-          >
+        <div style={floatContainerStyle}>
+          <div style={getFloatDivStyle(layout as 'left' | 'right')}>
             <Text as="p" margin={{ vertical: '0' }}>
               {paraBlock.text}
             </Text>
@@ -211,9 +202,6 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
     }
 
     const layout = productBlock.layout || 'card';
-    const salePrice = product.on_sale && product.sale_percent 
-      ? product.price * (1 - product.sale_percent / 100) 
-      : product.price;
 
     if (layout === 'inline') {
       return (
@@ -235,34 +223,10 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
               </Text>
             )}
           </Box>
-          <Box direction="row" gap="small" align="baseline" wrap>
-            {product.on_sale ? (
-              <>
-                <Text as="p" size="small" weight="bold" style={{ textDecoration: 'line-through', color: ui.muted }}>
-                  £{product.price.toFixed(2)}
-                </Text>
-                <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
-                  £{salePrice.toFixed(2)}
-                </Text>
-              </>
-            ) : (
-              <Text as="p" size="small" weight="bold" style={{ color: ui.accent }}>
-                £{product.price.toFixed(2)}
-              </Text>
-            )}
-          </Box>
+          <PriceDisplay product={product} size="small" />
           <a 
             href={`/Shop?product=${product.id}`} 
-            style={{
-              display: 'inline-block',
-              marginTop: '8px',
-              color: ui.accent,
-              textDecoration: 'underline',
-              fontSize: '12px',
-              fontWeight: 500,
-              letterSpacing: '0.08em',
-              cursor: 'pointer',
-            }}
+            style={{ ...linkStyle, marginTop: '8px' }}
           >
             View Product →
           </a>
@@ -270,7 +234,6 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
       );
     }
 
-    // Card layout
     return (
       <Box
         pad="medium"
@@ -327,34 +290,10 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
           <Text as="h3" margin={{ vertical: 'small' }} weight="bold" style={{ fontFamily: ui.serif, color: ui.ink }}>
             {product.product_name}
           </Text>
-          <Box direction="row" gap="small" align="baseline" wrap>
-            {product.on_sale ? (
-              <>
-                <Text as="p" size="small" style={{ textDecoration: 'line-through', color: ui.muted }}>
-                  £{product.price.toFixed(2)}
-                </Text>
-                <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
-                  £{salePrice.toFixed(2)}
-                </Text>
-              </>
-            ) : (
-              <Text as="p" size="large" weight="bold" style={{ color: ui.accent }}>
-                £{product.price.toFixed(2)}
-              </Text>
-            )}
-          </Box>
+          <PriceDisplay product={product} size="large" />
           <a 
             href={`/Shop?product=${product.id}`} 
-            style={{
-              display: 'inline-block',
-              color: ui.accent,
-              textDecoration: 'underline',
-              fontSize: '12px',
-              fontWeight: 600,
-              letterSpacing: '0.08em',
-              marginTop: '8px',
-              cursor: 'pointer',
-            }}
+            style={{ ...linkStyle, marginTop: '8px', fontWeight: 600 }}
           >
             View Product & Buy →
           </a>

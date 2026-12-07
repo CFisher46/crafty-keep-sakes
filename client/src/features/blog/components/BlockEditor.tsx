@@ -17,6 +17,8 @@ import {
   ProductBlock,
 } from '../types';
 import { ui } from '../../../helpers/theme';
+import { deleteButtonStyle } from './blockStyles';
+import { LayoutButtonGroup } from './LayoutButtonGroup';
 
 interface BlockEditorProps {
   block: ContentBlock;
@@ -116,7 +118,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
           icon={<FormClose />}
           onClick={onDelete}
           tip="Delete block"
-          style={{ color: '#d9534f' }}
+          style={deleteButtonStyle}
         />
       </Box>
 
@@ -132,58 +134,16 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                   rows={4}
                 />
               </FormField>
-              <FormField label="Layout">
-                <Box direction="row" gap="small" wrap>
-                  <Button
-                    plain
-                    label="Block"
-                    onClick={() => handleParagraphUpdate('layout', 'block')}
-                    style={{
-                      backgroundColor: ((block as ParagraphBlock).layout === 'block' || !(block as ParagraphBlock).layout) ? ui.accent : ui.line,
-                      color: ((block as ParagraphBlock).layout === 'block' || !(block as ParagraphBlock).layout) ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '100px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Float Left"
-                    onClick={() => handleParagraphUpdate('layout', 'float-left')}
-                    style={{
-                      backgroundColor: (block as ParagraphBlock).layout === 'float-left' ? ui.accent : ui.line,
-                      color: (block as ParagraphBlock).layout === 'float-left' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '100px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Float Right"
-                    onClick={() => handleParagraphUpdate('layout', 'float-right')}
-                    style={{
-                      backgroundColor: (block as ParagraphBlock).layout === 'float-right' ? ui.accent : ui.line,
-                      color: (block as ParagraphBlock).layout === 'float-right' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '100px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                </Box>
-              </FormField>
+              <LayoutButtonGroup
+                label="Layout"
+                options={[
+                  { label: 'Block', value: 'block' },
+                  { label: 'Float Left', value: 'float-left' },
+                  { label: 'Float Right', value: 'float-right' },
+                ]}
+                currentValue={(block as ParagraphBlock).layout || 'block'}
+                onChange={(value) => handleParagraphUpdate('layout', value)}
+              />
               
               <FormField label="Link to Blog Image (Optional)">
                 <Select
@@ -222,127 +182,28 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                 />
               </FormField>
 
-              <FormField label="Layout">
-                <Box direction="row" gap="small" wrap>
-                  <Button
-                    plain
-                    label="Left"
-                    onClick={() => handleImageUpdate('layout', 'left')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).layout === 'left' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).layout === 'left' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Right"
-                    onClick={() => handleImageUpdate('layout', 'right')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).layout === 'right' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).layout === 'right' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Center"
-                    onClick={() => handleImageUpdate('layout', 'center')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).layout === 'center' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).layout === 'center' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Full Width"
-                    onClick={() => handleImageUpdate('layout', 'full-width')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).layout === 'full-width' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).layout === 'full-width' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '100px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                </Box>
-              </FormField>
+              <LayoutButtonGroup
+                label="Layout"
+                options={[
+                  { label: 'Left', value: 'left' },
+                  { label: 'Right', value: 'right' },
+                  { label: 'Center', value: 'center' },
+                  { label: 'Full Width', value: 'full-width' },
+                ]}
+                currentValue={(block as ImageBlock).layout}
+                onChange={(value) => handleImageUpdate('layout', value)}
+              />
 
-              <FormField label="Size">
-                <Box direction="row" gap="small" wrap>
-                  <Button
-                    plain
-                    label="Small"
-                    onClick={() => handleImageUpdate('size', 'small')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).size === 'small' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).size === 'small' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Medium"
-                    onClick={() => handleImageUpdate('size', 'medium')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).size === 'medium' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).size === 'medium' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                  <Button
-                    plain
-                    label="Large"
-                    onClick={() => handleImageUpdate('size', 'large')}
-                    style={{
-                      backgroundColor: (block as ImageBlock).size === 'large' ? ui.accent : ui.line,
-                      color: (block as ImageBlock).size === 'large' ? 'white' : ui.ink,
-                      border: `2px solid ${ui.accent}`,
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      flex: '1 1 auto',
-                      minWidth: '80px',
-                      padding: '8px 12px',
-                      fontWeight: 500,
-                    }}
-                  />
-                </Box>
-              </FormField>
+              <LayoutButtonGroup
+                label="Size"
+                options={[
+                  { label: 'Small', value: 'small' },
+                  { label: 'Medium', value: 'medium' },
+                  { label: 'Large', value: 'large' },
+                ]}
+                currentValue={(block as ImageBlock).size}
+                onChange={(value) => handleImageUpdate('size', value)}
+              />
 
               <FormField label="Caption (optional)">
                 <input
