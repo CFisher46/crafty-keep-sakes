@@ -15,6 +15,15 @@ const upload = createImageUpload('blog/', {
   limits: IMAGE_UPLOAD_LIMITS,
 });
 
+type BlogBlock = {
+  type: string;
+  text?: string;
+  author?: string;
+  caption?: string;
+  name?: string;
+  [key: string]: unknown;
+};
+
 type BlogPostPayload = {
   title?: unknown;
   summary?: unknown;
@@ -92,7 +101,7 @@ const convertBlocksToContent = (blocks: unknown): string => {
   }
 
   return blocks
-    .map((block: any) => {
+    .map((block: BlogBlock) => {
       if (!block || typeof block !== 'object') return '';
 
       switch (block.type) {
