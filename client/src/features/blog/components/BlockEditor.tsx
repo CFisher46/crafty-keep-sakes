@@ -135,9 +135,9 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
               <FormField label="Layout">
                 <Box direction="row" gap="small" wrap>
                   <Button
+                    plain
                     label="Block"
                     onClick={() => handleParagraphUpdate('layout', 'block')}
-                    primary={(block as ParagraphBlock).layout === 'block' || !(block as ParagraphBlock).layout}
                     style={{
                       backgroundColor: ((block as ParagraphBlock).layout === 'block' || !(block as ParagraphBlock).layout) ? ui.accent : ui.line,
                       color: ((block as ParagraphBlock).layout === 'block' || !(block as ParagraphBlock).layout) ? 'white' : ui.ink,
@@ -146,12 +146,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Float Left"
                     onClick={() => handleParagraphUpdate('layout', 'float-left')}
-                    primary={(block as ParagraphBlock).layout === 'float-left'}
                     style={{
                       backgroundColor: (block as ParagraphBlock).layout === 'float-left' ? ui.accent : ui.line,
                       color: (block as ParagraphBlock).layout === 'float-left' ? 'white' : ui.ink,
@@ -160,12 +162,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Float Right"
                     onClick={() => handleParagraphUpdate('layout', 'float-right')}
-                    primary={(block as ParagraphBlock).layout === 'float-right'}
                     style={{
                       backgroundColor: (block as ParagraphBlock).layout === 'float-right' ? ui.accent : ui.line,
                       color: (block as ParagraphBlock).layout === 'float-right' ? 'white' : ui.ink,
@@ -174,6 +178,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                 </Box>
@@ -219,9 +225,9 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
               <FormField label="Layout">
                 <Box direction="row" gap="small" wrap>
                   <Button
+                    plain
                     label="Left"
                     onClick={() => handleImageUpdate('layout', 'left')}
-                    primary={(block as ImageBlock).layout === 'left'}
                     style={{
                       backgroundColor: (block as ImageBlock).layout === 'left' ? ui.accent : ui.line,
                       color: (block as ImageBlock).layout === 'left' ? 'white' : ui.ink,
@@ -230,12 +236,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Right"
                     onClick={() => handleImageUpdate('layout', 'right')}
-                    primary={(block as ImageBlock).layout === 'right'}
                     style={{
                       backgroundColor: (block as ImageBlock).layout === 'right' ? ui.accent : ui.line,
                       color: (block as ImageBlock).layout === 'right' ? 'white' : ui.ink,
@@ -244,12 +252,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Center"
                     onClick={() => handleImageUpdate('layout', 'center')}
-                    primary={(block as ImageBlock).layout === 'center'}
                     style={{
                       backgroundColor: (block as ImageBlock).layout === 'center' ? ui.accent : ui.line,
                       color: (block as ImageBlock).layout === 'center' ? 'white' : ui.ink,
@@ -258,12 +268,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Full Width"
                     onClick={() => handleImageUpdate('layout', 'full-width')}
-                    primary={(block as ImageBlock).layout === 'full-width'}
                     style={{
                       backgroundColor: (block as ImageBlock).layout === 'full-width' ? ui.accent : ui.line,
                       color: (block as ImageBlock).layout === 'full-width' ? 'white' : ui.ink,
@@ -272,6 +284,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                 </Box>
@@ -280,9 +294,9 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
               <FormField label="Size">
                 <Box direction="row" gap="small" wrap>
                   <Button
+                    plain
                     label="Small"
                     onClick={() => handleImageUpdate('size', 'small')}
-                    primary={(block as ImageBlock).size === 'small'}
                     style={{
                       backgroundColor: (block as ImageBlock).size === 'small' ? ui.accent : ui.line,
                       color: (block as ImageBlock).size === 'small' ? 'white' : ui.ink,
@@ -291,12 +305,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Medium"
                     onClick={() => handleImageUpdate('size', 'medium')}
-                    primary={(block as ImageBlock).size === 'medium'}
                     style={{
                       backgroundColor: (block as ImageBlock).size === 'medium' ? ui.accent : ui.line,
                       color: (block as ImageBlock).size === 'medium' ? 'white' : ui.ink,
@@ -305,12 +321,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Large"
                     onClick={() => handleImageUpdate('size', 'large')}
-                    primary={(block as ImageBlock).size === 'large'}
                     style={{
                       backgroundColor: (block as ImageBlock).size === 'large' ? ui.accent : ui.line,
                       color: (block as ImageBlock).size === 'large' ? 'white' : ui.ink,
@@ -319,6 +337,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '80px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                 </Box>
@@ -444,9 +464,9 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
               <FormField label="Layout">
                 <Box direction="row" gap="small" wrap>
                   <Button
+                    plain
                     label="Card"
                     onClick={() => handleProductUpdate('layout', 'card')}
-                    primary={(block as ProductBlock).layout === 'card' || !(block as ProductBlock).layout}
                     style={{
                       backgroundColor: ((block as ProductBlock).layout === 'card' || !(block as ProductBlock).layout) ? ui.accent : ui.line,
                       color: ((block as ProductBlock).layout === 'card' || !(block as ProductBlock).layout) ? 'white' : ui.ink,
@@ -455,12 +475,14 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                   <Button
+                    plain
                     label="Inline"
                     onClick={() => handleProductUpdate('layout', 'inline')}
-                    primary={(block as ProductBlock).layout === 'inline'}
                     style={{
                       backgroundColor: (block as ProductBlock).layout === 'inline' ? ui.accent : ui.line,
                       color: (block as ProductBlock).layout === 'inline' ? 'white' : ui.ink,
@@ -469,6 +491,8 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
                       cursor: 'pointer',
                       flex: '1 1 auto',
                       minWidth: '100px',
+                      padding: '8px 12px',
+                      fontWeight: 500,
                     }}
                   />
                 </Box>
