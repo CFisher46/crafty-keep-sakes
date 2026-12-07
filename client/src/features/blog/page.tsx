@@ -35,6 +35,7 @@ type BlogPost = {
   title: string;
   summary: string;
   content: string;
+  blocks?: string | null;
   author_name?: string;
   created_at?: string;
   images: BlogImage[];
@@ -224,11 +225,13 @@ function BlogTile({
 
 function BlogContentBody({
   content,
+  blocks,
   images,
   title,
   onImageClick,
 }: {
   content: string;
+  blocks?: string | null;
   images: Array<{ image_url: string }>;
   title: string;
   onImageClick?: (imageUrl: string) => void;
@@ -245,6 +248,32 @@ function BlogContentBody({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Parse blocks if available, otherwise fall back to legacy content parsing
+  let parsedBlocks: ContentBlock[] | null = null;
+  if (blocks) {
+    try {
+      parsedBlocks = JSON.parse(blocks) as ContentBlock[];
+    } catch (error) {
+      console.error('Failed to parse blocks:', error);
+      parsedBlocks = null;
+    }
+  }
+
+  // If we have blocks, render using ComposedBlockRenderer
+  if (parsedBlocks && parsedBlocks.length > 0) {
+    // Transform images to match ComposedBlockRenderer format
+    const transformedImages = images.map((img) => ({
+      url: img.image_url,
+      alt: title,
+    }));
+    
+    return (
+      <div style={{ lineHeight: 1.8, color: ui.ink }}>
+        <ComposedBlockRenderer blocks={parsedBlocks} images={transformedImages} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -549,6 +578,7 @@ function BlogPage() {
 
             <BlogContentBody
               content={selectedPost.content}
+              blocks={selectedPost.blocks}
               images={selectedPost.images}
               title={selectedPost.title}
               onImageClick={openImageModal}
