@@ -1,14 +1,6 @@
-import express from 'express';
-import { getRequestUser } from '../../../../ts-common/middleware';
+import { getActor } from '../../../../ts-common/audit-helpers';
 
-export const getActor = (req: express.Request) => {
-  const user = getRequestUser(req);
-
-  return {
-    actorUserId: user && typeof user === 'object' && 'id' in user ? Number(user.id) : null,
-    actorRole: user && typeof user === 'object' && 'type' in user ? String(user.type) : null,
-  };
-};
+export { getActor };
 
 // Reviews carry a calendar date, not a moment in time. Using local date parts keeps the value
 // stable in the same timezone the database driver used to read it.
