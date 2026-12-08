@@ -22,6 +22,7 @@ function Shop() {
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState('All');
   const [basketError, setBasketError] = useState<string | null>(null);
+  const [singleProductFilter, setSingleProductFilter] = useState<string | null>(null);
   const dispatch = useAppDispatch();
   const products = useAppSelector(selectAllProducts);
   const loading = useAppSelector(selectProductsLoading);
@@ -50,8 +51,10 @@ function Shop() {
     });
   }, [visibleProducts]);
 
-  const shownProducts =
-    activeCategory === 'All'
+  // Filter to single product if product query param exists, otherwise filter by category
+  const shownProducts = singleProductFilter
+    ? visibleProducts.filter((product) => String(product.id) === singleProductFilter)
+    : activeCategory === 'All'
       ? visibleProducts
       : visibleProducts.filter((product) => primaryCategory(product) === activeCategory);
 
@@ -107,6 +110,14 @@ function Shop() {
 
         const queryParams = new URLSearchParams(location.search);
         const filtersFromURL = Object.fromEntries(queryParams.entries());
+        
+        // Check if this is a single product view from blog
+        const productParam = queryParams.get('product');
+        if (productParam) {
+          setSingleProductFilter(productParam);
+          return;
+        }
+
         const hasUrlFilters = Object.keys(filtersFromURL).length > 0;
 
         if (!hasUrlFilters) {
@@ -139,6 +150,28 @@ function Shop() {
 
   return (
     <Box gap="small">
+      {singleProductFilter && (
+        <Box pad={{ vertical: 'small', horizontal: 'xsmall' }}>
+          <button
+            onClick={() => {
+              setSingleProductFilter(null);
+              window.history.replaceState({}, '', '/Shop');
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: ui.accent,
+              cursor: 'pointer',
+              fontSize: '12px',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textDecoration: 'underline',
+            }}
+          >
+            ← Back to Shop
+          </button>
+        </Box>
+      )}
       <Box gap="xsmall" pad={{ vertical: 'small', horizontal: 'xsmall' }}>
         <Text
           size="xsmall"
@@ -170,45 +203,47 @@ function Shop() {
             </Box>
           ) : (
             <Box gap="medium">
-              <Box
-                direction="row"
-                gap="medium"
-                role="tablist"
-                aria-label="Product categories"
-                border={{ color: ui.line, side: 'bottom' }}
-                style={{ overflowX: 'auto', scrollbarWidth: 'none' }}
-              >
-                {[['All', visibleProducts.length] as [string, number], ...categoryCounts].map(
-                  ([name, count]) => {
-                    const isActive = activeCategory === name;
-                    return (
-                      <button
-                        key={name}
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setActiveCategory(name)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          borderBottom: `2px solid ${isActive ? ui.ink : 'transparent'}`,
-                          marginBottom: '-1px',
-                          padding: '10px 2px',
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          letterSpacing: '0.14em',
-                          textTransform: 'uppercase',
-                          color: isActive ? ui.ink : ui.muted,
-                          fontFamily: 'inherit',
-                        }}
-                      >
-                        {name} <span style={{ fontWeight: 400 }}>({count})</span>
-                      </button>
-                    );
-                  }
-                )}
-              </Box>
+              {!singleProductFilter && (
+                <Box
+                  direction="row"
+                  gap="medium"
+                  role="tablist"
+                  aria-label="Product categories"
+                  border={{ color: ui.line, side: 'bottom' }}
+                  style={{ overflowX: 'auto', scrollbarWidth: 'none' }}
+                >
+                  {[['All', visibleProducts.length] as [string, number], ...categoryCounts].map(
+                    ([name, count]) => {
+                      const isActive = activeCategory === name;
+                      return (
+                        <button
+                          key={name}
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setActiveCategory(name)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            borderBottom: `2px solid ${isActive ? ui.ink : 'transparent'}`,
+                            marginBottom: '-1px',
+                            padding: '10px 2px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            letterSpacing: '0.14em',
+                            textTransform: 'uppercase',
+                            color: isActive ? ui.ink : ui.muted,
+                            fontFamily: 'inherit',
+                          }}
+                        >
+                          {name} <span style={{ fontWeight: 400 }}>({count})</span>
+                        </button>
+                      );
+                    }
+                  )}
+                </Box>
+              )}
 
               <div
                 style={{

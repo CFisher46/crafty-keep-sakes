@@ -7,6 +7,12 @@ import { createImageUpload, getStoredImagePath } from '../../ts-common/image-sto
 import { imageFileFilter, IMAGE_UPLOAD_LIMITS } from '../../ts-common/image-upload';
 import { JWT_SECRET } from '../../ts-common/jwt-secret';
 import { verifyAuthToken, requireRole, getRequestUser, hasValidTokenClaims, getCurrentTokenAccount } from '../../ts-common/middleware';
+import {
+  convertBlocksToContent,
+  normalizeBlogImageMarkers,
+  isRecentPost,
+  type BlogBlock,
+} from './blog.utils';
 
 const router = express.Router();
 
@@ -19,6 +25,7 @@ type BlogPostPayload = {
   title?: unknown;
   summary?: unknown;
   content?: unknown;
+  blocks?: unknown;
 };
 
 type BlogPostRecord = {
@@ -26,6 +33,7 @@ type BlogPostRecord = {
   title: string;
   summary: string;
   content: string;
+  blocks?: string | null;
   author_id?: number;
   created_at?: string;
 };
@@ -58,32 +66,47 @@ const getOptionalUserId = async (req: express.Request): Promise<number | null> =
   return Number.isSafeInteger(userId) ? userId : null;
 };
 
-const isRecentPost = (createdAt?: string | null) => {
-  if (!createdAt) {
-    return false;
-  }
-
-  const timestamp = Date.parse(createdAt);
-  if (Number.isNaN(timestamp)) {
-    return false;
-  }
-
-  return Date.now() - timestamp <= 1000 * 60 * 60 * 24 * 7;
-};
-
 const normalizePostPayload = (body: BlogPostPayload | undefined) => {
   const title = String(body?.title ?? '').trim();
   const summary = String(body?.summary ?? '').trim();
-  const content = String(body?.content ?? '').trim();
+
+  // Handle both new block-based format and legacy content format
+  let content = '';
+  let blocks: BlogBlock[] | null = null;
+  
+  if (body?.blocks) {
+    // New block-based format - blocks come as JSON string from FormData
+    try {
+      let parsedBlocks = body.blocks;
+      if (typeof parsedBlocks === 'string') {
+        parsedBlocks = JSON.parse(parsedBlocks);
+      }
+      blocks = Array.isArray(parsedBlocks) ? (parsedBlocks as BlogBlock[]) : null;
+      content = convertBlocksToContent(blocks || []);
+    } catch (error) {
+      console.error('Failed to parse blocks:', error);
+      content = '';
+    }
+  } else {
+    // Legacy format
+    content = String(body?.content ?? '').trim();
+    content = normalizeBlogImageMarkers(content);
+  }
 
   if (!title || !content) {
     throw new Error('Title and content are required');
   }
 
+  const textContent = content
+    .replace(/\[\[blog-image:\d+:(?:left|right)\]\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   return {
     title,
-    summary: summary || content.slice(0, 180),
+    summary: summary || textContent.slice(0, 180) || title,
     content,
+    blocks,
   };
 };
 
@@ -95,6 +118,7 @@ router.get('/posts', async (req, res) => {
         bp.title,
         bp.summary,
         bp.content,
+        bp.blocks,
         bp.author_id,
         TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, ''))) AS author_name,
         bp.created_at
@@ -152,6 +176,7 @@ router.get('/posts', async (req, res) => {
 
         return {
           ...postRecord,
+          blocks: postRecord.blocks ? (typeof postRecord.blocks === 'string' ? postRecord.blocks : JSON.stringify(postRecord.blocks)) : null,
           images: Array.isArray(imagesRows) ? imagesRows : [],
           comments: Array.isArray(commentsRows) ? commentsRows : [],
           reaction_counts: {
@@ -178,8 +203,8 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
     const files = Array.isArray(req.files) ? req.files : [];
 
     const [insertResult] = await db.query(
-      'INSERT INTO blog_posts_v2 (title, summary, content, author_id) VALUES (?, ?, ?, ?)',
-      [payload.title, payload.summary, payload.content, Number(getRequestUser(req)?.id ?? 0)]
+      'INSERT INTO blog_posts_v2 (title, summary, content, blocks, author_id) VALUES (?, ?, ?, ?, ?)',
+      [payload.title, payload.summary, payload.content, payload.blocks ? JSON.stringify(payload.blocks) : null, Number(getRequestUser(req)?.id ?? 0)]
     );
 
     const postId = (insertResult as InsertResult | undefined)?.insertId ?? 0;
@@ -204,7 +229,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
     }
 
     const [postRows] = await db.query(
-      'SELECT id, title, summary, content, author_id, created_at FROM blog_posts_v2 WHERE id = ?',
+      'SELECT id, title, summary, content, blocks, author_id, created_at FROM blog_posts_v2 WHERE id = ?',
       [postId]
     );
 
@@ -215,6 +240,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('image
       title: post?.title ?? payload.title,
       summary: post?.summary ?? payload.summary,
       content: post?.content ?? payload.content,
+      blocks: payload.blocks ? (typeof payload.blocks === 'string' ? payload.blocks : JSON.stringify(payload.blocks)) : null,
       author_id: post?.author_id ?? Number(getRequestUser(req)?.id ?? 0),
       created_at: post?.created_at ?? new Date().toISOString(),
       images: files.map((file, index) => ({

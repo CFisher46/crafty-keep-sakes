@@ -1,16 +1,21 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
-import BlogPage from './page';
+import BlogPage, { BlogCreatePage } from './page';
 import authReducer from '../../store/auth/authSlice';
 
 const mockNavigate = jest.fn();
+let mockPostId: string | undefined;
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
 
 jest.mock(
   'react-router-dom',
   () => ({
+    Navigate: ({ to }: { to: string }) =>
+      require('react').createElement('div', { 'data-testid': 'redirect', 'data-to': to }),
     useNavigate: () => mockNavigate,
-    useParams: () => ({}),
+    useParams: () => ({ id: mockPostId }),
   }),
   { virtual: true }
 );
@@ -42,10 +47,34 @@ const recentPost = {
 describe('BlogPage', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: jest.fn(() => 'blob:blog-preview'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: jest.fn(),
+    });
   });
 
   afterEach(() => {
+    mockPostId = undefined;
     jest.clearAllMocks();
+    // Grommet leaves its animated portal clone mounted after test cleanup.
+    // eslint-disable-next-line testing-library/no-node-access
+    document.getElementById('layerClone')?.replaceChildren();
+    document.body.style.overflow = '';
+  });
+
+  afterAll(() => {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: originalCreateObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: originalRevokeObjectURL,
+    });
   });
 
   it('shows a loading message while fetching posts', () => {
@@ -98,6 +127,63 @@ describe('BlogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('First Post')).toBeInTheDocument();
     });
+
+  });
+
+  it('renders inline images with text wrapping and leaves other images in the legacy gallery', async () => {
+    mockPostId = '1';
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [{
+          ...samplePost,
+          content: 'Before [[blog-image:0:left]] after',
+          images: [
+            { id: 1, image_url: '/inline.png', sort_order: 1 },
+            { id: 2, image_url: '/gallery.png', sort_order: 2 },
+          ],
+        }],
+      }),
+    }) as unknown as typeof fetch;
+
+    const store = buildStore({ auth: { isLoggedIn: false, user: null } });
+
+    render(
+      <Provider store={store}>
+        <BlogPage />
+      </Provider>
+    );
+
+    expect(await screen.findByAltText('First Post, inline illustration 1')).toHaveStyle({ gridColumn: '1 / 2' });
+    expect(screen.getByAltText('First Post image 2')).toBeInTheDocument();
+    expect(screen.queryByText('[[blog-image:0:left]]')).not.toBeInTheDocument();
+  });
+
+  it('keeps images from older posts in the existing image layout', async () => {
+    mockPostId = '1';
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [{
+          ...samplePost,
+          images: [
+            { id: 1, image_url: '/first.png', sort_order: 1 },
+            { id: 2, image_url: '/second.png', sort_order: 2 },
+          ],
+        }],
+      }),
+    }) as unknown as typeof fetch;
+
+    const store = buildStore({ auth: { isLoggedIn: false, user: null } });
+
+    render(
+      <Provider store={store}>
+        <BlogPage />
+      </Provider>
+    );
+
+    expect(await screen.findByAltText('First Post image 1')).toBeInTheDocument();
+    expect(screen.getByAltText('First Post image 2')).toBeInTheDocument();
   });
 
   it('shows a NEW badge to logged-in users for unviewed posts', async () => {
@@ -165,7 +251,7 @@ describe('BlogPage', () => {
     expect(screen.queryByText('Create blog post')).not.toBeInTheDocument();
   });
 
-  it('shows the "Create blog post" button for admins and opens the create modal', async () => {
+  it('shows the "Create blog post" button for admins and opens the create route', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ data: [] }),
@@ -187,34 +273,39 @@ describe('BlogPage', () => {
 
     fireEvent.click(screen.getByText('Create blog post'));
 
-    expect(screen.getByText('Create a new blog post')).toBeInTheDocument();
+    expect(mockNavigate).toHaveBeenCalledWith('/Blog/create');
+  });
+
+  it('redirects non-admin users away from the create route', () => {
+    const store = buildStore({
+      auth: { isLoggedIn: true, user: { id: '1', type: 'customer' } },
+    });
+
+    render(
+      <Provider store={store}>
+        <BlogCreatePage />
+      </Provider>
+    );
+
+    expect(screen.getByTestId('redirect')).toHaveAttribute('data-to', '/Blog');
   });
 
   it('shows a validation error when submitting an empty post form', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ data: [] }),
-    }) as unknown as typeof fetch;
-
     const store = buildStore({
       auth: { isLoggedIn: true, user: { id: '1', type: 'admin' } },
     });
 
     render(
       <Provider store={store}>
-        <BlogPage />
+        <BlogCreatePage />
       </Provider>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Create blog post')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText('Create blog post'));
-    screen.getAllByText('Publish blog post').forEach((el) => fireEvent.click(el));
+    fireEvent.click(screen.getByText('Publish blog post'));
 
     await waitFor(() => {
-      expect(screen.getByText('Title and content are required')).toBeInTheDocument();
+      expect(screen.getByText('Title is required')).toBeInTheDocument();
     });
   });
+
 });
