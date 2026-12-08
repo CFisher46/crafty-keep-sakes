@@ -9,6 +9,7 @@ import { verifyAuthToken, getRequestUser, hasValidTokenClaims } from '../../ts-c
 import { sendEmail } from '../../email/service/emailService';
 import VerifyEmail from '../../email/templates/VerifyEmail';
 import { createVerificationToken, hashVerificationToken } from '../../email/service/verificationService';
+import { validateEmail } from '../../ts-common/validators';
 //import { verify } from 'crypto';
 
 const router = express.Router();
@@ -99,7 +100,6 @@ const findAuthUserByEmail = queryV2UserByEmail;
 const findAuthUserById = queryV2UserById;
 
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', 10);
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type LoginRequestBody = {
   email?: string;
@@ -281,7 +281,7 @@ const registerHandler: RequestHandler = async (req, res): Promise<void> => {
     return;
   }
 
-  if (!EMAIL_PATTERN.test(String(email))) {
+  if (!validateEmail(String(email))) {
     res.status(400).json({ error: 'Please enter a valid email address' });
     return;
   }
@@ -452,7 +452,7 @@ const verifyEmailTokenHandler: RequestHandler = async (req, res): Promise<void> 
 const resendVerificationHandler: RequestHandler = async (req, res): Promise<void> => {
   const rawEmail = (req.body as { email?: unknown }).email;
   const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
-  if (!EMAIL_PATTERN.test(email)) {
+  if (!validateEmail(email)) {
     res.status(400).json({ error: 'Please enter a valid email address' });
     return;
   }

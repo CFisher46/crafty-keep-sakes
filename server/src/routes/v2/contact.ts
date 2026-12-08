@@ -3,8 +3,8 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { sendEmail } from '../../email/service/emailService';
 import ContactEnquiry from '../../email/templates/ContactEnquiry';
+import { validateEmail } from '../../ts-common/validators';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[0-9+(). -]+$/;
 const RECIPIENT = 'craftykeepsakesprints@gmail.com';
 
@@ -54,7 +54,7 @@ export function createContactRouter(): Router {
       res.status(400).json({ error: 'Please provide an email address or telephone number.' });
       return;
     }
-    if (cleanEmail && (cleanEmail.length > 254 || !EMAIL_PATTERN.test(cleanEmail))) {
+    if (cleanEmail && (cleanEmail.length > 254 || !validateEmail(cleanEmail))) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
       return;
     }
