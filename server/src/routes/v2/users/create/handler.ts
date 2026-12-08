@@ -7,7 +7,6 @@ import { User } from '../../../../ts-common/user-types';
 import {
   verifyAuthToken,
   requireRole,
-  getRequestUser,
 } from '../../../../ts-common/middleware';
 import { INSERT_USER_ACCOUNT_QUERY } from './sql';
 import {
@@ -16,7 +15,8 @@ import {
   UPSERT_CUSTOMER_PROFILE_QUERY,
 } from '../shared/sql';
 import { insertAuditEvent } from '../../audit-events';
-import { normalizeOptionalText } from '../../../../ts-common/validators';
+import { getActor } from '../../../../ts-common/audit-helpers';
+import { normalizeOptionalText, validateEmail } from '../../../../ts-common/validators';
 
 const router = express.Router();
 
@@ -27,6 +27,11 @@ router.post('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
 
   if (!user.email_address || !user.password || !user.first_name || !user.last_name) {
     res.status(400).json({ error: 'Missing required user fields' });
+    return;
+  }
+
+  if (!validateEmail(String(user.email_address))) {
+    res.status(400).json({ error: 'Please enter a valid email address' });
     return;
   }
 
@@ -78,15 +83,7 @@ router.post('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
       );
     }
 
-    const actorUser = getRequestUser(req);
-    const actorUserId =
-      actorUser && typeof actorUser === 'object' && 'id' in actorUser
-        ? Number(actorUser.id)
-        : null;
-    const actorRole =
-      actorUser && typeof actorUser === 'object' && 'type' in actorUser
-        ? String(actorUser.type)
-        : null;
+    const { actorUserId, actorRole } = getActor(req);
 
     await insertAuditEvent(connection, {
       actorUserId,

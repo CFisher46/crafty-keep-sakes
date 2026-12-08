@@ -7,11 +7,7 @@ import {
   updateProductV2Query,
 } from './sql';
 import {
-  DELETE_PRODUCT_CATEGORY_LINKS_QUERY,
-  INSERT_PRODUCT_CATEGORY_LINK_QUERY,
   RESOLVE_PRODUCT_ID_QUERY,
-  SELECT_CATEGORY_ID_BY_SLUG_QUERY,
-  UPSERT_CATEGORY_QUERY,
 } from '../shared/sql';
 import {
   verifyAuthToken,
@@ -19,11 +15,11 @@ import {
   getRequestUser,
 } from '../../../../ts-common/middleware';
 import { insertAuditEvent } from '../../audit-events';
+import { findOrCreateCategories, unlinkCategories, linkCategories } from '../shared/category-helpers';
 import {
   toNumber,
   toInteger,
   toBoolean,
-  slugify,
   parseCategories,
 } from '../../../../ts-common/validators';
 
@@ -101,25 +97,10 @@ router.put('/:id', verifyAuthToken, requireRole('admin'), async (req, res) => {
     if (hasCategoryUpdate) {
       const categories = parseCategories(String(updates.category ?? ''));
 
-      await connection.query(DELETE_PRODUCT_CATEGORY_LINKS_QUERY, [productId]);
+      await unlinkCategories(connection, productId);
 
-      for (const categoryName of categories) {
-        const slug = slugify(categoryName) || 'uncategorized';
-
-        await connection.query(UPSERT_CATEGORY_QUERY, [categoryName, slug]);
-
-        const [categoryRows] = await connection.query<RowDataPacket[]>(
-          SELECT_CATEGORY_ID_BY_SLUG_QUERY,
-          [slug]
-        );
-
-        const categoryId = categoryRows[0]?.id;
-        if (!categoryId) {
-          throw new Error('Failed to resolve category id');
-        }
-
-        await connection.query(INSERT_PRODUCT_CATEGORY_LINK_QUERY, [productId, categoryId]);
-      }
+      const categoryIds = await findOrCreateCategories(connection, categories);
+      await linkCategories(connection, productId, categoryIds);
     }
 
     const actorUser = getRequestUser(req);

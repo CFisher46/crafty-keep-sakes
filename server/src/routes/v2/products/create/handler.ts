@@ -1,21 +1,17 @@
 import express from 'express';
-import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { ResultSetHeader } from 'mysql2';
 import { db } from '../../../../ts-common/database';
 import { Product } from '../../../../ts-common/product-types';
 import { parseDeliveryTier } from '../../../../ts-common/delivery';
 import { createProductV2Query } from '../../../../ts-common/product-queries';
-import {
-  INSERT_PRODUCT_CATEGORY_LINK_QUERY,
-  SELECT_CATEGORY_ID_BY_SLUG_QUERY,
-  UPSERT_CATEGORY_QUERY,
-} from '../shared/sql';
-import { verifyAuthToken, requireRole, getRequestUser } from '../../../../ts-common/middleware';
+import { verifyAuthToken, requireRole } from '../../../../ts-common/middleware';
 import { insertAuditEvent } from '../../audit-events';
+import { getActor } from '../../../../ts-common/audit-helpers';
+import { findOrCreateCategories, linkCategories } from '../shared/category-helpers';
 import {
   toNumber,
   toInteger,
   toBoolean,
-  slugify,
   parseCategories,
 } from '../../../../ts-common/validators';
 
@@ -52,34 +48,10 @@ router.post('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
 
     const productId = insertResult.insertId;
 
-    for (const categoryName of categories) {
-      const slug = slugify(categoryName) || 'uncategorized';
+    const categoryIds = await findOrCreateCategories(connection, categories);
+    await linkCategories(connection, productId, categoryIds);
 
-      await connection.query(UPSERT_CATEGORY_QUERY, [categoryName, slug]);
-
-      const [categoryRows] = await connection.query<RowDataPacket[]>(
-        SELECT_CATEGORY_ID_BY_SLUG_QUERY,
-        [slug]
-      );
-
-      const categoryId = categoryRows[0]?.id;
-
-      if (!categoryId) {
-        throw new Error('Failed to resolve category id');
-      }
-
-      await connection.query(INSERT_PRODUCT_CATEGORY_LINK_QUERY, [productId, categoryId]);
-    }
-
-    const actorUser = getRequestUser(req);
-    const actorUserId =
-      actorUser && typeof actorUser === 'object' && 'id' in actorUser
-        ? Number(actorUser.id)
-        : null;
-    const actorRole =
-      actorUser && typeof actorUser === 'object' && 'type' in actorUser
-        ? String(actorUser.type)
-        : null;
+    const { actorUserId, actorRole } = getActor(req);
 
     await insertAuditEvent(connection, {
       actorUserId,
