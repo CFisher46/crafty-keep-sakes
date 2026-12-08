@@ -16,18 +16,10 @@ import {
   UPSERT_CUSTOMER_PROFILE_QUERY,
 } from '../shared/sql';
 import { insertAuditEvent } from '../../audit-events';
+import { normalizeOptionalText, validateEmail } from '../../../../ts-common/validators';
 import { buildUserAccountUpdateQuery } from './sql';
 
 const router = express.Router();
-
-const normalizeOptionalText = (value: unknown): string | null => {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  const text = String(value).trim();
-  return text.length ? text : null;
-};
 
 router.put('/:id', verifyAuthToken, requireSelfOrAdmin(), async (req, res) => {
   console.log(`PUT /api/v2/users/${req.params.id}`);
@@ -42,6 +34,12 @@ router.put('/:id', verifyAuthToken, requireSelfOrAdmin(), async (req, res) => {
     res.status(403).json({ error: 'Only an admin can change role or status' });
     return;
   }
+
+  if (updates.email_address !== undefined && !validateEmail(String(updates.email_address))) {
+    res.status(400).json({ error: 'Please enter a valid email address' });
+    return;
+  }
+
   const connection = await db.getConnection();
 
   try {
