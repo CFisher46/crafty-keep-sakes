@@ -195,7 +195,17 @@ router.get('/posts', async (req, res) => {
   }
 });
 
-router.post('/posts', verifyAuthToken, requireRole('admin'), upload.array('images'), async (req, res) => {
+router.post('/posts', verifyAuthToken, requireRole('admin'), (req, res, next) => {
+  upload.array('images')(req, res, (err) => {
+    if (err) {
+      console.error(`Blog image upload filter error:`, err);
+      const errorMessage = err.message || 'Image upload failed';
+      res.status(400).json({ error: errorMessage });
+      return;
+    }
+    next();
+  });
+}, async (req, res) => {
   console.log('POST /api/v2/blog/posts');
 
   try {
@@ -410,7 +420,17 @@ router.post('/posts/:id/reactions', verifyAuthToken, async (req, res) => {
   }
 });
 
-router.post('/posts/:id/images/upload', verifyAuthToken, requireRole('admin'), upload.array('images'), async (req, res) => {
+router.post('/posts/:id/images/upload', verifyAuthToken, requireRole('admin'), (req, res, next) => {
+  upload.array('images')(req, res, (err) => {
+    if (err) {
+      console.error(`Blog image upload filter error:`, err);
+      const errorMessage = err.message || 'Image upload failed';
+      res.status(400).json({ error: errorMessage });
+      return;
+    }
+    next();
+  });
+}, async (req, res) => {
   const postId = Number(req.params.id);
   const files = Array.isArray(req.files) ? req.files : [];
 

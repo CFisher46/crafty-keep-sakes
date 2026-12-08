@@ -54,6 +54,34 @@ const formatDate = (value?: string) =>
 
 const metaStyle = blogTypography.meta;
 
+const ALLOWED_IMAGE_TYPES: Record<string, string[]> = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'image/gif': ['.gif'],
+};
+
+const BLOG_IMAGE_LIMITS = {
+  fileSize: 5 * 1024 * 1024,
+  files: 10,
+};
+
+function validateBlogImages(files: File[]): string {
+  if (files.length > BLOG_IMAGE_LIMITS.files) {
+    return `Choose no more than ${BLOG_IMAGE_LIMITS.files} images.`;
+  }
+  if (files.some((file) => file.size > BLOG_IMAGE_LIMITS.fileSize)) {
+    return `Each image must be no larger than ${BLOG_IMAGE_LIMITS.fileSize / (1024 * 1024)} MB.`;
+  }
+  if (files.some((file) => {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    return !extension || !ALLOWED_IMAGE_TYPES[file.type]?.includes(`.${extension}`);
+  })) {
+    return 'Only JPG, PNG, WEBP or GIF images are allowed.';
+  }
+  return '';
+}
+
 function NewBadge() {
   return (
     <Box
@@ -686,6 +714,7 @@ export function BlogCreatePage() {
   );
   const [postForm, setPostForm] = useState(emptyPostForm);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -881,12 +910,29 @@ export function BlogCreatePage() {
                 multiple
                 accept="image/*"
                 aria-label="Blog post images"
+                aria-describedby={imageError ? 'blog-image-error' : undefined}
+                aria-invalid={Boolean(imageError)}
                 onChange={(event) => {
                   const nextFiles = Array.from(event.target.files || []);
+                  setImageError(null);
+                  
+                  // Validate new files
+                  const validationError = validateBlogImages([...selectedImages, ...nextFiles]);
+                  if (validationError) {
+                    setImageError(validationError);
+                    event.target.value = '';
+                    return;
+                  }
+                  
                   setSelectedImages((current) => [...current, ...nextFiles]);
                   event.target.value = '';
                 }}
               />
+              {imageError && (
+                <Text id="blog-image-error" role="alert" color="status-critical" size="small">
+                  {imageError}
+                </Text>
+              )}
               {selectedImages.length > 0 && (
                 <Box pad={{ top: 'xsmall' }} gap="xxsmall">
                   <Text size="small" weight="bold" style={{ color: ui.ink }}>Selected images ({selectedImages.length})</Text>
@@ -902,6 +948,26 @@ export function BlogCreatePage() {
                       style={{ borderBottom: `1px solid ${ui.line}` }}
                     >
                       <Text size="small" style={{ color: ui.muted }}>{image.name}</Text>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedImages((current) =>
+                            current.filter((_, i) => i !== index)
+                          );
+                          setImageError(null);
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          color: ui.muted,
+                          fontSize: '14px',
+                          padding: '0 4px',
+                        }}
+                        aria-label={`Remove ${image.name}`}
+                      >
+                        ✕
+                      </button>
                     </Box>
                   ))}
                 </Box>
