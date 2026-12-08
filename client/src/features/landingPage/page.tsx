@@ -16,6 +16,7 @@ import { addBasketItem } from '../../store/basket/basketThunks';
 import { addItemToBasket } from '../../store/basket/basketSlice';
 import { buildApiUrl } from '../../api/apiPath';
 import { ui } from '../../helpers/theme';
+import { getDisplayPrice } from '../../helpers/pricingHelper';
 import { MAX_QUANTITY } from '../../helpers/quantity';
 import PopularGallery from './components/PopularGallery';
 import ActionButton from './components/ActionButton';
@@ -41,9 +42,6 @@ function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [blogs, setBlogs] = useState<HomepageBlogItem[]>([]);
   const [basketError, setBasketError] = useState<string | null>(null);
-
-  const salePrice = (product: Product) =>
-    product.price * (1 - product.sale_percent / 100);
 
   const openModal = (product: Product) => {
     setSelectedProduct(product);
@@ -77,7 +75,7 @@ function Home() {
       id: product.id,
       image,
       product_name: product.product_name,
-      price: product.on_sale ? salePrice(product) : product.price,
+      price: getDisplayPrice(product.price, product.sale_percent, product.on_sale),
       quantity,
       delivery_tier: product.delivery_tier,
     };

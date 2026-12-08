@@ -6,6 +6,7 @@ import { fetchAllProducts, fetchFilteredProducts } from '../../store/products/pr
 import { addItemToBasket } from '../../store/basket/basketSlice';
 import { addBasketItem } from '../../store/basket/basketThunks';
 import { ui } from '../../helpers/theme';
+import { getDisplayPrice } from '../../helpers/pricingHelper';
 import ActionButton from '../landingPage/components/ActionButton';
 import CommonModal from '../../components/modals/common-modal';
 import { MAX_QUANTITY } from '../../helpers/quantity';
@@ -29,7 +30,6 @@ function Shop() {
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const basketItems = useAppSelector((state) => state.basket.items);
   const location = useLocation();
-  const salePrice = (product: Product) => product.price * (1 - product.sale_percent / 100);
 
   const visibleProducts = products.filter(
     (product) => Boolean(product?.id) && Boolean(product?.product_name)
@@ -86,7 +86,7 @@ function Shop() {
       id: product.id,
       image: productImages[0] || '',
       product_name: product.product_name,
-      price: product.on_sale ? salePrice(product) : product.price,
+      price: getDisplayPrice(product.price, product.sale_percent, product.on_sale),
       quantity,
       delivery_tier: product.delivery_tier,
     };
@@ -345,7 +345,7 @@ function Shop() {
                               RRP:£{Number(product.price).toFixed(2)}
                             </Text>
                             <Text size="small" weight="bold" color="status-critical">
-                              £{salePrice(product).toFixed(2)}
+                              £{getDisplayPrice(product.price, product.sale_percent, product.on_sale).toFixed(2)}
                             </Text>
                           </Box>
                         ) : (

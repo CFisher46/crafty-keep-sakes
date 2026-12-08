@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Card, CardBody, Text } from 'grommet';
 import { Product } from '../../../types';
 import { ui } from '../../../helpers/theme';
+import { getDisplayPrice } from '../../../helpers/pricingHelper';
 import ActionButton from './ActionButton';
 
 interface ProductCardProps {
@@ -21,8 +22,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onMouseEnter,
   onMouseLeave,
 }) => {
-  const salePrice = (p: Product) => p.price * (1 - p.sale_percent / 100);
-
   const parseProductImages = (images: Product['images']) => {
     if (Array.isArray(images)) return images;
     if (typeof images !== 'string' || !images.trim()) return [];
@@ -95,7 +94,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   £{product.price.toFixed(2)}
                 </Text>
                 <Text size="small" weight="bold" color="status-critical">
-                  £{salePrice(product).toFixed(2)}
+                  £{getDisplayPrice(product.price, product.sale_percent, product.on_sale).toFixed(2)}
                 </Text>
                 <Box
                   background={ui.sand}
