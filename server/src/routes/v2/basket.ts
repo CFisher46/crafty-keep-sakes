@@ -131,6 +131,7 @@ const getProfileBillingAddress = async (
 const ensureInvoiceBillingColumns = async (
   connection: Awaited<ReturnType<typeof db.getConnection>>
 ): Promise<void> => {
+  // TODO: Remove after all prod databases confirmed to have invoice address columns (DDL in transaction can implicitly commit)
   const [columns] = await connection.query<RowDataPacket[]>(`SHOW COLUMNS FROM invoices_v2`);
   const existing = new Set((Array.isArray(columns) ? columns : []).map((column) => column.Field));
 
