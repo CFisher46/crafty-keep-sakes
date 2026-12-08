@@ -26,7 +26,17 @@ router.post(
   '/:id/images/upload',
   verifyAuthToken,
   requireRole('admin'),
-  upload.array('images'),
+  (req, res, next) => {
+    upload.array('images')(req, res, (err) => {
+      if (err) {
+        console.error(`Image upload filter error:`, err);
+        const errorMessage = err.message || 'Image upload failed';
+        res.status(400).json({ error: errorMessage });
+        return;
+      }
+      next();
+    });
+  },
   async (req, res) => {
     console.log(`POST /api/v2/products/${req.params.id}/images/upload`);
 
