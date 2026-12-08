@@ -17,44 +17,49 @@ const splitCsv = (value?: string) =>
     .map((v) => v.trim())
     .filter(Boolean);
 
-const escapeSqlLiteral = (value: string) => value.replace(/'/g, "''");
-
-const toBooleanSqlValue = (value: string): 'TRUE' | 'FALSE' | null => {
-  const normalized = value.trim().toLowerCase();
-
-  if (['true', '1', 'yes', 'y'].includes(normalized)) return 'TRUE';
-  if (['false', '0', 'no', 'n'].includes(normalized)) return 'FALSE';
-
-  return null;
-};
-
-const buildV2CategoryClause = (value?: string) => {
-  const values = splitCsv(value).map(
-    (item) => `'${escapeSqlLiteral(item.toLowerCase())}'`
-  );
-  if (!values.length) return '';
-
-  return `EXISTS (
-    SELECT 1
-    FROM product_categories_v2 pcf
-    JOIN categories_v2 cf ON cf.id = pcf.category_id
-    WHERE pcf.product_id = fp.id
-      AND LOWER(cf.name) IN (${values.join(', ')})
-  )`;
-};
-
-const buildSearchClause = (alias: string, column: string, value?: string) => {
-  const normalized = String(value ?? '').trim();
-  if (!normalized) return '';
-
-  return `${alias}.${column} LIKE '%${escapeSqlLiteral(normalized)}%'`;
-};
-
 const parseNumber = (value?: string) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+const toBooleanSqlValue = (value: string): 1 | 0 | null => {
+  const normalized = value.trim().toLowerCase();
+
+  if (['true', '1', 'yes', 'y'].includes(normalized)) return 1;
+  if (['false', '0', 'no', 'n'].includes(normalized)) return 0;
+
+  return null;
+};
+
+// Build category filter with proper parameterization
+const buildV2CategoryClause = (value?: string) => {
+  const values = splitCsv(value);
+  if (!values.length) return { clause: '', params: [] };
+
+  const placeholders = values.map(() => '?').join(', ');
+  const clause = `EXISTS (
+    SELECT 1
+    FROM product_categories_v2 pcf
+    JOIN categories_v2 cf ON cf.id = pcf.category_id
+    WHERE pcf.product_id = fp.id
+      AND LOWER(cf.name) IN (${placeholders})
+  )`;
+
+  return { clause, params: values.map(v => v.toLowerCase()) };
+};
+
+// Build search clause with proper parameterization
+const buildSearchClause = (alias: string, column: string, value?: string) => {
+  const normalized = String(value ?? '').trim();
+  if (!normalized) return { clause: '', params: [] };
+
+  return {
+    clause: `${alias}.${column} LIKE ?`,
+    params: [`%${normalized}%`]
+  };
+};
+
+// Build boolean filter with proper parameterization
 const buildBooleanInClause = (
   alias: string,
   column: string,
@@ -62,11 +67,15 @@ const buildBooleanInClause = (
 ) => {
   const values = splitCsv(value)
     .map(toBooleanSqlValue)
-    .filter((item): item is 'TRUE' | 'FALSE' => item !== null);
+    .filter((item): item is 1 | 0 => item !== null);
 
-  if (!values.length) return '';
+  if (!values.length) return { clause: '', params: [] };
 
-  return `${alias}.${column} IN (${values.join(', ')})`;
+  const placeholders = values.map(() => '?').join(', ');
+  return {
+    clause: `${alias}.${column} IN (${placeholders})`,
+    params: values
+  };
 };
 
 export function GetAllProductsQuery(
@@ -100,6 +109,7 @@ export function GetAllProductsQuery(
       `;
 
   const whereClauses: string[] = [];
+  const params: any[] = [];
   const liveOnly = queryStringParams?.is_live === 'true';
 
   if (liveOnly) {
@@ -111,27 +121,38 @@ export function GetAllProductsQuery(
     'product_name',
     queryStringParams?.product_name ?? queryStringParams?.search
   );
-  if (productNameClause) whereClauses.push(productNameClause);
+  if (productNameClause.clause) {
+    whereClauses.push(productNameClause.clause);
+    params.push(...productNameClause.params);
+  }
 
   const categoryClause = buildV2CategoryClause(queryStringParams?.category);
-  if (categoryClause) whereClauses.push(categoryClause);
+  if (categoryClause.clause) {
+    whereClauses.push(categoryClause.clause);
+    params.push(...categoryClause.params);
+  }
 
   const onSaleClause = buildBooleanInClause(
     'fp',
     'on_sale',
     queryStringParams?.on_sale
   );
-  if (onSaleClause) whereClauses.push(onSaleClause);
+  if (onSaleClause.clause) {
+    whereClauses.push(onSaleClause.clause);
+    params.push(...onSaleClause.params);
+  }
 
   const priceMin = parseNumber(queryStringParams?.price_min);
   const priceMax = parseNumber(queryStringParams?.price_max);
 
   if (priceMin !== null) {
-    whereClauses.push(`fp.price >= ${priceMin}`);
+    whereClauses.push(`fp.price >= ?`);
+    params.push(priceMin);
   }
 
   if (priceMax !== null) {
-    whereClauses.push(`fp.price <= ${priceMax}`);
+    whereClauses.push(`fp.price <= ?`);
+    params.push(priceMax);
   }
 
   const whereSql = `WHERE ${
@@ -211,12 +232,11 @@ export function GetAllProductsQuery(
     FROM ProductCount pc;
   `;
 
-  return result;
+  return { sql: result, params };
 }
 
 export function GetSpecificProductsQuery(
   id: string) {
-  const escapedId = escapeSqlLiteral(id);
   const productsTable = 'products_v2';
   const productImagesTable = 'product_images_v2';
 
@@ -239,7 +259,8 @@ export function GetSpecificProductsQuery(
         GROUP BY p.id, p.description, p.price, p.quantity, p.on_sale, p.product_name, p.is_live, p.sale_percent, p.delivery_tier, p.sku
       `;
 
-  const lookupPredicate = `CAST(fp.id AS CHAR) = '${escapedId}' OR fp.sku = '${escapedId}'`;
+  // Use parameterized queries for ID lookup
+  const lookupPredicate = `CAST(fp.id AS CHAR) = ? OR fp.sku = ?`;
 
   const result = `
     WITH BaseProducts AS (
@@ -307,7 +328,7 @@ export function GetSpecificProductsQuery(
     FROM ProductCount pc;
   `;
 
-  return result;
+  return { sql: result, params: [id, id] };
 }
 
 type MutableProductField =

@@ -51,9 +51,20 @@ const SearchBar: React.FC = () => {
     return () => clearTimeout(timeout);
   }, [query]);
 
-  const highlight = (text: string) => {
-    const regex = new RegExp(`(${query})`, "gi");
-    return text.replace(regex, "<mark>$1</mark>");
+  const highlight = (text: string): React.ReactNode[] => {
+    if (!query.trim()) return [text];
+    
+    // Escape special regex characters in the query
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedQuery})`, "gi");
+    const parts = text.split(regex);
+    
+    return parts.map((part, index) => {
+      if (part && regex.test(part)) {
+        return <mark key={index}>{part}</mark>;
+      }
+      return part || '';
+    });
   };
 
   return (
@@ -90,18 +101,13 @@ const SearchBar: React.FC = () => {
                       pad={{ vertical: "xsmall" }}
                       hoverIndicator
                     >
-                      <Text
-                        dangerouslySetInnerHTML={{
-                          __html: highlight(p.name || "")
-                        }}
-                      />
+                      <Text>{highlight(p.name || "")}</Text>
                       <Text
                         size="small"
                         color="dark-5"
-                        dangerouslySetInnerHTML={{
-                          __html: highlight(p.description || "")
-                        }}
-                      />
+                      >
+                        {highlight(p.description || "")}
+                      </Text>
                     </Box>
                   ))}
                 </Box>
@@ -117,18 +123,13 @@ const SearchBar: React.FC = () => {
                       pad={{ vertical: "xsmall" }}
                       hoverIndicator
                     >
-                      <Text
-                        dangerouslySetInnerHTML={{
-                          __html: highlight(b.title || "")
-                        }}
-                      />
+                      <Text>{highlight(b.title || "")}</Text>
                       <Text
                         size="small"
                         color="dark-5"
-                        dangerouslySetInnerHTML={{
-                          __html: highlight(b.content || "")
-                        }}
-                      />
+                      >
+                        {highlight(b.content || "")}
+                      </Text>
                     </Box>
                   ))}
                 </Box>
