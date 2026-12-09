@@ -109,7 +109,7 @@ export function GetAllProductsQuery(
       `;
 
   const whereClauses: string[] = [];
-  const params: any[] = [];
+  const params: (string | number)[] = [];
   const liveOnly = queryStringParams?.is_live === 'true';
 
   if (liveOnly) {

@@ -17,7 +17,7 @@ const SearchBar: React.FC = () => {
     blogs: SearchResult[];
   }>({ products: [], blogs: [] });
   const [showDropdown, setShowDropdown] = useState(false);
-  const inputRef = useRef<any>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!query.trim()) {
