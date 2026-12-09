@@ -24,6 +24,23 @@ dotenv.config();
 export function createApp() {
   const app = express();
 
+  // Parse and validate CORS origins
+  const parseOrigins = () => {
+    const originsStr = process.env.CORS_ORIGIN || "http://localhost:3000";
+    return originsStr
+      .split(",")
+      .map(origin => origin.trim())
+      .filter(origin => {
+        try {
+          new URL(origin);
+          return true;
+        } catch {
+          console.error(`Invalid CORS origin: ${origin}`);
+          return false;
+        }
+      });
+  };
+
   // Behind the Cloudflare tunnel, trust one proxy hop so req.ip is the client
   app.set("trust proxy", 1);
   app.use(originGuard);
@@ -32,8 +49,11 @@ export function createApp() {
   app.use(cookieParser());
   app.use(
     cors({
-      origin: (process.env.CORS_ORIGIN || "http://localhost:3000").split(","),
-      credentials: true
+      origin: parseOrigins(),
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      maxAge: 3600
     })
   );
   // Webhook signatures are checked against the exact bytes, so keep this body raw (before express.json)

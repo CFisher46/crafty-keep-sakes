@@ -2,117 +2,153 @@ import { GetAllProductsQuery, GetSpecificProductsQuery } from './product-queries
 
 describe('GetAllProductsQuery', () => {
   it('includes the delivery tier in list and detail results', () => {
-    for (const sql of [GetAllProductsQuery(), GetSpecificProductsQuery('1')]) {
+    for (const result of [GetAllProductsQuery(), GetSpecificProductsQuery('1')]) {
+      const sql = typeof result === 'string' ? result : result.sql;
       expect(sql).toContain('p.delivery_tier');
       expect(sql).toContain('fp.delivery_tier');
       expect(sql).toContain("'delivery_tier', pwi.delivery_tier");
     }
   });
   it('builds a default query with no filters ', () => {
-    const sql = GetAllProductsQuery();
+    const result = GetAllProductsQuery();
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).toContain('FROM products_v2 p');
     expect(sql).toContain("WHERE fp.id IS NOT NULL");
   });
 
   it('uses the products_v2 table', () => {
-    const sql = GetAllProductsQuery();
+    const result = GetAllProductsQuery();
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).toContain('FROM products_v2 p');
     expect(sql).toContain('LEFT JOIN product_categories_v2 pc');
   });
 
   it('filters by is_live when is_live=true', () => {
-    const sql = GetAllProductsQuery({ is_live: 'true' });
+    const result = GetAllProductsQuery({ is_live: 'true' });
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).toContain('fp.is_live = TRUE');
   });
 
   it('does not filter by is_live when is_live is not "true"', () => {
-    const sql = GetAllProductsQuery({ is_live: 'false' });
+    const result = GetAllProductsQuery({ is_live: 'false' });
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).not.toContain('fp.is_live = TRUE');
   });
 
   it('filters by product_name search term', () => {
-    const sql = GetAllProductsQuery({ product_name: 'Tea Set' });
+    const result = GetAllProductsQuery({ product_name: 'Tea Set' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain("fp.product_name LIKE '%Tea Set%'");
+    expect(sql).toContain("fp.product_name LIKE ?");
+    expect(params).toContain('%Tea Set%');
   });
 
   it('filters by search alias when product_name is absent', () => {
-    const sql = GetAllProductsQuery({ search: 'Mug' });
+    const result = GetAllProductsQuery({ search: 'Mug' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain("fp.product_name LIKE '%Mug%'");
+    expect(sql).toContain("fp.product_name LIKE ?");
+    expect(params).toContain('%Mug%');
   });
 
   it('escapes single quotes in search term to prevent SQL injection', () => {
-    const sql = GetAllProductsQuery({ product_name: "O'Brien" });
+    const result = GetAllProductsQuery({ product_name: "O'Brien" });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain("O''Brien");
-    expect(sql).not.toContain("LIKE '%O'Brien%'");
+    expect(params).toContain("%O'Brien%");
+    expect(sql).toContain("LIKE ?");
   });
 
   it('filters by category for v2 source using EXISTS subquery', () => {
-    const sql = GetAllProductsQuery({ category: 'Mugs' });
+    const result = GetAllProductsQuery({ category: 'Mugs' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
     expect(sql).toContain('EXISTS (');
     expect(sql).toContain('product_categories_v2 pcf');
-    expect(sql).toContain("LOWER(cf.name) IN ('mugs')");
+    expect(sql).toContain("LOWER(cf.name) IN (?)");
+    expect(params).toContain('mugs');
   });
 
   it('filters by on_sale=true', () => {
-    const sql = GetAllProductsQuery({ on_sale: 'true' });
+    const result = GetAllProductsQuery({ on_sale: 'true' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain('fp.on_sale IN (TRUE)');
+    expect(sql).toContain('fp.on_sale IN (?)');
+    expect(params).toContain(1);
   });
 
   it('filters by on_sale=false', () => {
-    const sql = GetAllProductsQuery({ on_sale: 'false' });
+    const result = GetAllProductsQuery({ on_sale: 'false' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain('fp.on_sale IN (FALSE)');
+    expect(sql).toContain('fp.on_sale IN (?)');
+    expect(params).toContain(0);
   });
 
   it('ignores invalid on_sale values', () => {
-    const sql = GetAllProductsQuery({ on_sale: 'maybe' });
+    const result = GetAllProductsQuery({ on_sale: 'maybe' });
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).not.toContain('fp.on_sale IN');
   });
 
   it('filters by minimum price', () => {
-    const sql = GetAllProductsQuery({ price_min: '10' });
+    const result = GetAllProductsQuery({ price_min: '10' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain('fp.price >= 10');
+    expect(sql).toContain('fp.price >= ?');
+    expect(params).toContain(10);
   });
 
   it('filters by maximum price', () => {
-    const sql = GetAllProductsQuery({ price_max: '50' });
+    const result = GetAllProductsQuery({ price_max: '50' });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
-    expect(sql).toContain('fp.price <= 50');
+    expect(sql).toContain('fp.price <= ?');
+    expect(params).toContain(50);
   });
 
   it('ignores non-numeric price filters', () => {
-    const sql = GetAllProductsQuery({ price_min: 'abc' });
+    const result = GetAllProductsQuery({ price_min: 'abc' });
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).not.toContain('fp.price >=');
   });
 
   it('combines multiple filters with AND', () => {
-    const sql = GetAllProductsQuery({
+    const result = GetAllProductsQuery({
       is_live: 'true',
       product_name: 'Mug',
       price_min: '5',
       price_max: '20',
     });
+    const sql = typeof result === 'string' ? result : result.sql;
+    const params = typeof result === 'string' ? [] : result.params;
 
     expect(sql).toContain('fp.is_live = TRUE AND');
-    expect(sql).toContain("fp.product_name LIKE '%Mug%' AND");
-    expect(sql).toContain('fp.price >= 5 AND');
-    expect(sql).toContain('fp.price <= 20');
+    expect(sql).toContain("fp.product_name LIKE ? AND");
+    expect(sql).toContain('fp.price >= ? AND');
+    expect(sql).toContain('fp.price <= ?');
+    expect(params).toContain('%Mug%');
+    expect(params).toContain(5);
+    expect(params).toContain(20);
   });
 
   it('handles empty category filter gracefully', () => {
-    const sql = GetAllProductsQuery({ category: '' });
+    const result = GetAllProductsQuery({ category: '' });
+    const sql = typeof result === 'string' ? result : result.sql;
 
     expect(sql).toContain("WHERE fp.id IS NOT NULL");
   });
