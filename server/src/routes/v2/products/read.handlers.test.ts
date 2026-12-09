@@ -74,11 +74,16 @@ describe("v2 product read routes", () => {
     expect(response.status).toBe(200);
 
     const sql = String(mockedDbQuery.mock.calls[0][0]);
+    const params = mockedDbQuery.mock.calls[0][1];
     expect(sql).toContain("EXISTS (");
-    expect(sql).toContain("LOWER(cf.name) IN ('crafts')");
-    expect(sql).toContain("fp.on_sale IN (TRUE)");
-    expect(sql).toContain("fp.price >= 10");
-    expect(sql).toContain("fp.price <= 20");
+    expect(sql).toContain("LOWER(cf.name) IN (?)");
+    expect(sql).toContain("fp.on_sale IN (?)");
+    expect(sql).toContain("fp.price >= ?");
+    expect(sql).toContain("fp.price <= ?");
+    expect(params).toContain("crafts");
+    expect(params).toContain(1); // true as 1
+    expect(params).toContain(10);
+    expect(params).toContain(20);
   });
 
   it("returns product-by-id from v2 path", async () => {
@@ -107,8 +112,10 @@ describe("v2 product read routes", () => {
     expect(response.body).toHaveLength(1);
 
     const sql = String(mockedDbQuery.mock.calls[0][0]);
+    const params = mockedDbQuery.mock.calls[0][1];
     expect(sql).toContain("products_v2");
-    expect(sql).toContain("CAST(fp.id AS CHAR) = '2'");
+    expect(sql).toContain("CAST(fp.id AS CHAR) = ?");
+    expect(params).toEqual(["2", "2"]);
   });
 
   it("returns empty payload shape for not-found product", async () => {
