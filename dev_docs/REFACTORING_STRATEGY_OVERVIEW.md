@@ -201,7 +201,10 @@ Examples:
 
 The blog route keeps its HTTP orchestration in `blog.ts` and its SQL constants in
 `blog/sql/`, grouped by posts, comments, reactions, and views. Existing query
-parameters and route behavior remain unchanged.
+parameters and route behavior remain unchanged. The SQL snapshot tests detect
+any changes to those query strings, but do not validate SQL syntax. Review
+intentional query changes before updating snapshots with
+`cd server && npm test -- --runInBand src/routes/v2/blog/sql/sql.test.ts --updateSnapshot`.
 
 ### Client-Side Refactoring
 - ✅ HTTP client abstraction handles all API calls
