@@ -19,14 +19,14 @@ As part of **CKS-2-041 Code Quality Refactor**, we've identified significant opp
 **Key Opportunity:** Direct SQL embedded in handler files creates maintenance burden and limits query reusability.
 
 **Current State:**
-- ✅ **Users, Products, Reviews:** Already following best practices (SQL in dedicated files)
-- ❌ **Blog, Payments, Contact, Notifications, Audit, Reports:** SQL mixed in handlers
+- ✅ **Users, Products, Reviews, Blog:** SQL separated from handlers
+- ❌ **Payments, Contact, Notifications, Audit, Reports:** SQL mixed in handlers
 
 **Implementation Strategy:** Break into focused PRs by feature/domain
 
 ```
 PR-1: Blog SQL Extraction (CKS-2-042)
-  └─ Extract 15+ queries from blog.ts into organized sql/ folder
+  └─ Blog route SQL is organized under server/src/routes/v2/blog/sql/
   
 PR-2: Payments & Contact SQL Extraction (CKS-2-043)
   └─ Payments: Move transaction queries
@@ -198,6 +198,10 @@ Examples:
 - ✅ Query functions are reusable across endpoints
 - ✅ Query syntax tested independently
 - ✅ Handler code is focused on HTTP logic
+
+The blog route keeps its HTTP orchestration in `blog.ts` and its SQL constants in
+`blog/sql/`, grouped by posts, comments, reactions, and views. Existing query
+parameters and route behavior remain unchanged.
 
 ### Client-Side Refactoring
 - ✅ HTTP client abstraction handles all API calls
