@@ -13,6 +13,10 @@ import {
   isRecentPost,
   type BlogBlock,
 } from './blog.utils';
+import { INSERT_POST, INSERT_POST_IMAGE, SELECT_POST_BY_ID, SELECT_POST_ID, SELECT_POST_IMAGES, SELECT_POSTS } from './blog/sql/posts';
+import { INSERT_POST_COMMENT, SELECT_COMMENT_NOTIFICATION_DETAILS, SELECT_POST_COMMENTS } from './blog/sql/comments';
+import { INSERT_REACTION, SELECT_POST_DISLIKE_COUNT, SELECT_POST_LIKE_COUNT, SELECT_USER_REACTION, UPDATE_REACTION } from './blog/sql/reactions';
+import { SELECT_POST_VIEW, UPSERT_POST_VIEW } from './blog/sql/views';
 
 const router = express.Router();
 
@@ -112,20 +116,7 @@ const normalizePostPayload = (body: BlogPostPayload | undefined) => {
 
 router.get('/posts', async (req, res) => {
   try {
-    const [postsRows] = await db.query(
-      `SELECT
-        bp.id,
-        bp.title,
-        bp.summary,
-        bp.content,
-        bp.blocks,
-        bp.author_id,
-        TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, ''))) AS author_name,
-        bp.created_at
-      FROM blog_posts_v2 bp
-      LEFT JOIN customer_profiles_v2 cp ON cp.user_id = bp.author_id
-      ORDER BY bp.created_at DESC`
-    );
+    const [postsRows] = await db.query(SELECT_POSTS);
 
     const posts = Array.isArray(postsRows) ? (postsRows as BlogPostRecord[]) : [];
 
@@ -135,39 +126,27 @@ router.get('/posts', async (req, res) => {
       posts.map(async (post) => {
         const postRecord = post as BlogPostRecord;
         const [imagesRows] = await db.query(
-          'SELECT id, image_url, sort_order FROM blog_post_images_v2 WHERE post_id = ? ORDER BY sort_order ASC, id ASC',
+          SELECT_POST_IMAGES,
           [postRecord.id]
         );
 
         const [commentsRows] = await db.query(
-          `SELECT
-            bc.id,
-            bc.user_id,
-            CASE
-              WHEN bc.user_id IS NULL THEN 'Former user'
-              ELSE TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, '')))
-            END AS user_name,
-            bc.comment,
-            bc.created_at
-          FROM blog_post_comments_v2 bc
-          LEFT JOIN customer_profiles_v2 cp ON cp.user_id = bc.user_id
-          WHERE bc.post_id = ?
-          ORDER BY bc.created_at DESC`,
+          SELECT_POST_COMMENTS,
           [postRecord.id]
         );
 
         const [likeRows] = await db.query(
-          'SELECT COUNT(*) AS count FROM blog_post_reactions_v2 WHERE post_id = ? AND reaction_type = ' + "'like'",
+          SELECT_POST_LIKE_COUNT,
           [postRecord.id]
         );
 
         const [dislikeRows] = await db.query(
-          'SELECT COUNT(*) AS count FROM blog_post_reactions_v2 WHERE post_id = ? AND reaction_type = ' + "'dislike'",
+          SELECT_POST_DISLIKE_COUNT,
           [postRecord.id]
         );
 
         const [viewRow] = viewerUserId
-          ? await db.query('SELECT id FROM blog_post_views_v2 WHERE post_id = ? AND user_id = ? LIMIT 1', [postRecord.id, viewerUserId])
+          ? await db.query(SELECT_POST_VIEW, [postRecord.id, viewerUserId])
           : [[], null];
 
         const likeCount = Number((Array.isArray(likeRows) ? (likeRows[0] as CountRow | undefined) : undefined)?.count ?? 0);
@@ -213,7 +192,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), (req, res, next) =>
     const files = Array.isArray(req.files) ? req.files : [];
 
     const [insertResult] = await db.query(
-      'INSERT INTO blog_posts_v2 (title, summary, content, blocks, author_id) VALUES (?, ?, ?, ?, ?)',
+      INSERT_POST,
       [payload.title, payload.summary, payload.content, payload.blocks ? JSON.stringify(payload.blocks) : null, Number(getRequestUser(req)?.id ?? 0)]
     );
 
@@ -231,7 +210,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), (req, res, next) =>
       await Promise.all(
         files.map((file, index) =>
           db.query(
-            'INSERT INTO blog_post_images_v2 (post_id, image_url, sort_order) VALUES (?, ?, ?)',
+            INSERT_POST_IMAGE,
             [postId, getStoredImagePath(file, 'blog/'), index + 1]
           )
         )
@@ -239,7 +218,7 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), (req, res, next) =>
     }
 
     const [postRows] = await db.query(
-      'SELECT id, title, summary, content, blocks, author_id, created_at FROM blog_posts_v2 WHERE id = ?',
+      SELECT_POST_BY_ID,
       [postId]
     );
 
@@ -286,14 +265,14 @@ router.post('/posts/:id/views', verifyAuthToken, async (req, res) => {
   }
 
   try {
-    const [postRows] = await db.query('SELECT id FROM blog_posts_v2 WHERE id = ?', [postId]);
+    const [postRows] = await db.query(SELECT_POST_ID, [postId]);
     if (!Array.isArray(postRows) || !postRows.length) {
       res.status(404).json({ error: 'Blog post not found' });
       return;
     }
 
     await db.query(
-      'INSERT INTO blog_post_views_v2 (post_id, user_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP',
+      UPSERT_POST_VIEW,
       [postId, userId]
     );
 
@@ -321,7 +300,7 @@ router.post('/posts/:id/comments', verifyAuthToken, async (req, res) => {
 
   try {
     const [insertResult] = await db.query(
-      'INSERT INTO blog_post_comments_v2 (post_id, user_id, comment) VALUES (?, ?, ?)',
+      INSERT_POST_COMMENT,
       [postId, Number(user?.id ?? 0), message]
     );
 
@@ -329,10 +308,7 @@ router.post('/posts/:id/comments', verifyAuthToken, async (req, res) => {
 
     try {
       const [rows] = await db.query<RowDataPacket[]>(
-        `SELECT bp.title, bp.author_id,
-                (SELECT TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, '')))
-                 FROM customer_profiles_v2 cp WHERE cp.user_id = ?) AS commenter_name
-         FROM blog_posts_v2 bp WHERE bp.id = ?`,
+        SELECT_COMMENT_NOTIFICATION_DETAILS,
         [commenterId, postId]
       );
       const post = rows[0];
@@ -382,7 +358,7 @@ router.post('/posts/:id/reactions', verifyAuthToken, async (req, res) => {
 
   try {
     const [existingRows] = await db.query(
-      'SELECT id, reaction_type FROM blog_post_reactions_v2 WHERE post_id = ? AND user_id = ?',
+      SELECT_USER_REACTION,
       [postId, Number(user?.id ?? 0)]
     );
 
@@ -400,12 +376,12 @@ router.post('/posts/:id/reactions', verifyAuthToken, async (req, res) => {
 
     if (existing) {
       await db.query(
-        'UPDATE blog_post_reactions_v2 SET reaction_type = ? WHERE id = ?',
+        UPDATE_REACTION,
         [reactionType, existing.id]
       );
     } else {
       await db.query(
-        'INSERT INTO blog_post_reactions_v2 (post_id, user_id, reaction_type) VALUES (?, ?, ?)',
+        INSERT_REACTION,
         [postId, Number(user?.id ?? 0), reactionType]
       );
     }
@@ -445,7 +421,7 @@ router.post('/posts/:id/images/upload', verifyAuthToken, requireRole('admin'), (
   }
 
   try {
-    const [existingRows] = await db.query('SELECT id FROM blog_posts_v2 WHERE id = ?', [postId]);
+    const [existingRows] = await db.query(SELECT_POST_ID, [postId]);
 
     if (!Array.isArray(existingRows) || !existingRows.length) {
       res.status(404).json({ error: 'Blog post not found' });
@@ -457,7 +433,7 @@ router.post('/posts/:id/images/upload', verifyAuthToken, requireRole('admin'), (
     await Promise.all(
       imageRecords.map(([post_id, image_url, sort_order]) =>
         db.query(
-          'INSERT INTO blog_post_images_v2 (post_id, image_url, sort_order) VALUES (?, ?, ?)',
+          INSERT_POST_IMAGE,
           [post_id, image_url, sort_order]
         )
       )
