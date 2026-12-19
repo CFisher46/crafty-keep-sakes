@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Button } from 'grommet';
+import React, { useContext, useState } from 'react';
+import { Button, ResponsiveContext } from 'grommet';
 import { ui } from '../../../helpers/theme';
 
 interface ActionButtonProps {
@@ -16,6 +16,7 @@ interface ActionButtonProps {
 
 export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, secondary, disabled, fixed, compact, type, 'aria-expanded': expanded, 'aria-controls': controls }) => {
   const [hovered, setHovered] = useState(false);
+  const isMobile = useContext(ResponsiveContext) === 'small';
 
   const primary = {
     background: hovered ? ui.inkHover : ui.ink,
@@ -45,13 +46,13 @@ export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, seco
         maxWidth: '100%',
         whiteSpace: 'normal',
         overflowWrap: 'anywhere',
-        minHeight: compact ? '36px' : '44px',
-        padding: compact ? '6px 8px' : '10px 20px',
+        minHeight: compact && !isMobile ? '36px' : '44px',
+        padding: isMobile ? '10px 12px' : compact ? '6px 8px' : '10px 20px',
         lineHeight: 1.3,
         borderRadius: '2px',
         fontSize: compact ? '11px' : '12px',
         fontWeight: 600,
-        letterSpacing: compact ? '0.06em' : '0.12em',
+        letterSpacing: compact ? '0.06em' : isMobile ? '0.08em' : '0.12em',
         textTransform: 'uppercase',
         textAlign: 'center',
         transition: 'all 0.2s ease',

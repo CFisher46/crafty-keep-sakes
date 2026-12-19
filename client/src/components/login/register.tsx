@@ -180,7 +180,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
 
   if (success) {
     return (
-      <Box gap="small">
+      <Box gap={isMobile ? "12px" : "small"}>
         <Text
           size="xsmall"
           weight="bold"
@@ -191,7 +191,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
         <Text
           as="h2"
           margin="none"
-          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "26px", color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "var(--mobile-section-title-size, 26px)", color: ui.ink }}
         >
           {verificationEmailSent ? "Check your email" : "Your account is ready"}
         </Text>
@@ -218,7 +218,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
 
   return (
     <Form onSubmit={handleSubmit} noValidate>
-      <Box gap="small">
+      <Box gap={isMobile ? "12px" : "small"}>
         <input
           type="text"
           name="website"
@@ -239,7 +239,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
         <Text
           as="h2"
           margin="none"
-          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "26px", color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "var(--mobile-section-title-size, 26px)", color: ui.ink }}
         >
           Create an account
         </Text>

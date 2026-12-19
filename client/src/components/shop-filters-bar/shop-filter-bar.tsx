@@ -112,7 +112,7 @@ function ShopFilterBar() {
             border={{ color: ui.line, size: "xsmall" }}
             gap="small"
         >
-            <Box direction="row" gap="small" wrap align="center">
+            <Box direction="row" gap={isMobile ? "12px" : "small"} wrap align="center" style={isMobile ? { rowGap: "12px" } : undefined}>
                 <Box flex={isMobile ? false : true} basis={isMobile ? "100%" : undefined}>
                     <TextInput
                         aria-label="Search for a product"

@@ -270,7 +270,7 @@ function UsersProfile() {
           <Text size="small" style={{ letterSpacing: '0.18em', textTransform: 'uppercase', color: ui.muted }}>
             Your account
           </Text>
-          <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+          <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400, color: ui.ink }}>
             Profile
           </Text>
         </Box>
