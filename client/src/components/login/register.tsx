@@ -252,7 +252,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
         {field("Confirm password", "confirm", "Repeat password", "password")}
 
         <Box gap="xxsmall">
-          <Box direction="row" align="center" gap="xsmall">
+          <Box direction="row" align="center" gap="xsmall" wrap>
             <input
               id="register-accept-terms"
               type="checkbox"

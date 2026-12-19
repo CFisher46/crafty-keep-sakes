@@ -37,10 +37,13 @@ export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, seco
       onMouseLeave={() => setHovered(false)}
       style={{
         flex: fixed || compact ? '0 0 auto' : '1 1 0',
-        minWidth: compact ? 0 : fixed ? '130px' : '120px',
-        whiteSpace: 'nowrap',
-        height: compact ? '36px' : '44px',
-        padding: compact ? '0 8px' : '0 20px',
+        minWidth: compact ? 0 : fixed ? 'min(130px, 100%)' : 'min(120px, 100%)',
+        maxWidth: '100%',
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        minHeight: compact ? '36px' : '44px',
+        padding: compact ? '6px 8px' : '10px 20px',
+        lineHeight: 1.3,
         borderRadius: '2px',
         fontSize: compact ? '11px' : '12px',
         fontWeight: 600,

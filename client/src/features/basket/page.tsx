@@ -395,7 +395,7 @@ function Basket() {
                     )}
                   </Box>
                   <Box flex gap="xxsmall" style={{ minWidth: 160 }}>
-                    <Text style={{ fontFamily: ui.serif, fontSize: '20px', color: ui.ink }}>{item.product_name}</Text>
+                    <Text style={{ fontFamily: ui.serif, fontSize: '20px', color: ui.ink, overflowWrap: 'anywhere' }}>{item.product_name}</Text>
                     <Text size="small" style={{ color: ui.muted }}>£{Number(item.price).toFixed(2)}</Text>
                     <Box alignSelf="start">
                       <button

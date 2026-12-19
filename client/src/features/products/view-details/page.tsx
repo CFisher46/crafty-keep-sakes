@@ -45,10 +45,10 @@ function ProductModal({
     : [];
 
   return (
-    <Box background="white" style={{ position: 'relative', minWidth: 0 }}>
+    <Box background="white" style={{ position: 'relative', minWidth: 0, flex: '0 0 auto' }}>
       {onClose && (
-        <Box style={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
-          <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ padding: 8 }} />
+        <Box direction="row" justify="end" background="white" style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+          <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ width: 44, height: 44 }} />
         </Box>
       )}
       <Box
@@ -65,7 +65,7 @@ function ProductModal({
         >
           {images.length > 0 ? (
             <>
-              <Box height="medium" width="100%" overflow="hidden">
+              <Box width="100%" overflow="hidden" style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto' }}>
                 <Image
                   src={images[selectedImage] ?? images[0]}
                   fit="contain"
@@ -73,7 +73,7 @@ function ProductModal({
                 />
               </Box>
               {images.length > 1 && (
-                <Box direction="row" gap="xsmall" wrap justify="center">
+                <Box direction="row" gap="xsmall" wrap justify="center" style={{ rowGap: '6px' }}>
                   {images.map((image, index) => (
                     <Button
                       key={index}
@@ -81,10 +81,11 @@ function ProductModal({
                       aria-pressed={selectedImage === index}
                       onClick={() => setSelectedImage(index)}
                       plain
+                      style={{ flex: '0 0 auto' }}
                     >
                       <Box
-                        height="xsmall"
-                        width="xsmall"
+                        height="56px"
+                        width="56px"
                         overflow="hidden"
                         background="white"
                         style={{
@@ -105,7 +106,7 @@ function ProductModal({
               )}
             </>
           ) : (
-            <Box height="medium" align="center" justify="center">
+            <Box align="center" justify="center" style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto' }}>
               <Text color={ui.muted}>No Image</Text>
             </Box>
           )}
@@ -125,6 +126,7 @@ function ProductModal({
                 fontSize: 'clamp(24px, 2vw, 30px)',
                 lineHeight: 1.2,
                 color: ui.ink,
+                overflowWrap: 'anywhere',
               }}
             >
               {title || product.product_name}
@@ -162,6 +164,8 @@ function ProductModal({
                       padding: '2px 10px',
                       borderRadius: '2px',
                       color: ui.ink,
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {c}

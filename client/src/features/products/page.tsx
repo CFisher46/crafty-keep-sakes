@@ -243,7 +243,11 @@ function Shop() {
                             marginBottom: '-1px',
                             padding: '10px 2px',
                             cursor: 'pointer',
-                            whiteSpace: 'nowrap',
+                            whiteSpace: 'normal',
+                            overflowWrap: 'anywhere',
+                            maxWidth: 'min(60vw, 260px)',
+                            flexShrink: 0,
+                            textAlign: 'left',
                             fontSize: '12px',
                             fontWeight: 600,
                             letterSpacing: '0.14em',
@@ -355,7 +359,7 @@ function Shop() {
                         </ProductActions>
                       </div>
                       <Box pad={{ top: 'small' }} gap="xxsmall">
-                        <Text style={{ fontFamily: ui.serif }}>{product.product_name}</Text>
+                        <Text style={{ fontFamily: ui.serif, overflowWrap: 'anywhere' }}>{product.product_name}</Text>
                         {product.on_sale ? (
                           <Box direction="row" gap="small" align="baseline" wrap>
                             <Text size="small" style={{ textDecoration: 'line-through', color: ui.muted }}>
