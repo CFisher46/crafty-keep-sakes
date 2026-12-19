@@ -34,6 +34,7 @@ describe('NavigationBar', () => {
       </Provider>
     );
 
+    expect(screen.getByText('Home')).toBeInTheDocument();
     expect(screen.getByText('Shop')).toBeInTheDocument();
     expect(screen.getByText('Reviews')).toBeInTheDocument();
     expect(screen.getByText('Blog')).toBeInTheDocument();
@@ -85,6 +86,24 @@ describe('NavigationBar', () => {
 
     expect(onNavigate).toHaveBeenCalledWith('/Blog');
     expect(mockNavigate).toHaveBeenCalledWith('/Blog');
+    expect(resetActive).toHaveBeenCalled();
+  });
+
+  it('navigates to Home from the navigation bar', () => {
+    const store = buildStore({ auth: { isLoggedIn: false, user: null } });
+    const onNavigate = jest.fn();
+    const resetActive = jest.fn();
+
+    render(
+      <Provider store={store}>
+        <NavigationBar onNavigate={onNavigate} resetActive={resetActive} />
+      </Provider>
+    );
+
+    fireEvent.click(screen.getByText('Home'));
+
+    expect(onNavigate).toHaveBeenCalledWith('/Home');
+    expect(mockNavigate).toHaveBeenCalledWith('/Home');
     expect(resetActive).toHaveBeenCalled();
   });
 
