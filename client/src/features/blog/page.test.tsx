@@ -1,7 +1,7 @@
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
-import BlogPage, { BlogCreatePage } from './page';
+import BlogPage, { BlogCreatePage, BlogEditPage } from './page';
 import authReducer from '../../store/auth/authSlice';
 
 const mockNavigate = jest.fn();
@@ -276,6 +276,27 @@ describe('BlogPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/Blog/create');
   });
 
+  it('lets admins open the editor for an existing post', async () => {
+    mockPostId = '1';
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [samplePost] }),
+    }) as unknown as typeof fetch;
+
+    const store = buildStore({
+      auth: { isLoggedIn: true, user: { id: '1', type: 'admin' } },
+    });
+
+    render(
+      <Provider store={store}>
+        <BlogPage />
+      </Provider>
+    );
+
+    fireEvent.click(await screen.findByText('Edit blog post'));
+    expect(mockNavigate).toHaveBeenCalledWith('/Blog/1/edit');
+  });
+
   it('redirects non-admin users away from the create route', () => {
     const store = buildStore({
       auth: { isLoggedIn: true, user: { id: '1', type: 'customer' } },
@@ -306,6 +327,47 @@ describe('BlogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Title is required')).toBeInTheDocument();
     });
+  });
+
+  it('loads an existing post, allows removing an image, and submits edits', async () => {
+    mockPostId = '1';
+    const post = {
+      ...samplePost,
+      blocks: JSON.stringify([{ type: 'paragraph', id: 'p1', text: 'Original paragraph' }]),
+      images: [{ id: 21, image_url: '/images/blog/broken.png' }],
+    };
+    let updateRequest: RequestInit | undefined;
+    global.fetch = jest.fn().mockImplementation((url, options) => {
+      if (options?.method === 'PUT') {
+        updateRequest = options;
+        return Promise.resolve({ ok: true, json: async () => ({ message: 'Blog post updated' }) });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ data: String(url).includes('/products') ? [] : [post] }),
+      });
+    }) as unknown as typeof fetch;
+
+    const store = buildStore({
+      auth: { isLoggedIn: true, user: { id: '1', type: 'admin' } },
+    });
+
+    render(
+      <Provider store={store}>
+        <BlogEditPage />
+      </Provider>
+    );
+
+    expect(await screen.findByDisplayValue('First Post')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Original paragraph')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Remove image'));
+    fireEvent.click(screen.getByText('Save changes'));
+
+    await waitFor(() => {
+      expect(updateRequest?.method).toBe('PUT');
+    });
+    expect((updateRequest?.body as FormData).get('keepImageIds')).toBe('[]');
+    expect(mockNavigate).toHaveBeenCalledWith('/Blog/1', { replace: true });
   });
 
 });

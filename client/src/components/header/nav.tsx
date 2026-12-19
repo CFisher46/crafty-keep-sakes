@@ -78,6 +78,7 @@ function NavigationBar({
   }, [isLoggedIn, userId]);
 
   const items = ([
+    { label: 'Home', route: '/Home' },
     { label: 'Shop', route: '/Shop' },
     { label: 'Reviews', route: '/Reviews' },
     {

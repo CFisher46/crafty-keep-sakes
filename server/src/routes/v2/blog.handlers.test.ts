@@ -5,6 +5,9 @@ jest.mock('../../ts-common/auth-account');
 
 const mockConnection = {
   query: jest.fn(),
+  beginTransaction: jest.fn(),
+  commit: jest.fn(),
+  rollback: jest.fn(),
   release: jest.fn(),
 };
 
@@ -34,6 +37,9 @@ describe('blog v2 routes', () => {
   beforeEach(() => {
     mockedDbQuery.mockReset();
     mockConnection.query.mockReset();
+    mockConnection.beginTransaction.mockReset();
+    mockConnection.commit.mockReset();
+    mockConnection.rollback.mockReset();
     mockConnection.release.mockReset();
   });
 
@@ -186,6 +192,48 @@ describe('blog v2 routes', () => {
       message: 'Blog post created',
       post: { title: 'Fresh post', id: 77 },
     });
+  });
+
+  it('allows admins to update a blog post and keep selected existing images', async () => {
+    mockConnection.query
+      .mockResolvedValueOnce([[{ id: 77 }]])
+      .mockResolvedValueOnce([[{ id: 9, image_url: '/images/blog/keep.png' }, { id: 10, image_url: '/images/blog/remove.png' }]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+    const response = await request(app)
+      .put('/api/v2/blog/posts/77')
+      .set('Cookie', authCookie(1, 'admin'))
+      .field('title', 'Corrected title')
+      .field('summary', 'Corrected summary')
+      .field('content', 'Corrected article body')
+      .field('keepImageIds', JSON.stringify([9]));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ message: 'Blog post updated' });
+    expect(mockConnection.beginTransaction).toHaveBeenCalledTimes(1);
+    expect(mockConnection.commit).toHaveBeenCalledTimes(1);
+    expect(mockConnection.query.mock.calls[2]).toEqual([
+      expect.stringContaining('UPDATE blog_posts_v2'),
+      ['Corrected title', 'Corrected summary', 'Corrected article body', null, 77],
+    ]);
+    expect(mockConnection.query.mock.calls[3][0]).toContain('DELETE FROM blog_post_images_v2');
+    expect(mockConnection.query.mock.calls[4]).toEqual([
+      expect.stringContaining('INSERT INTO blog_post_images_v2'),
+      [77, '/images/blog/keep.png', 1],
+    ]);
+  });
+
+  it('does not allow customers to update blog posts', async () => {
+    const response = await request(app)
+      .put('/api/v2/blog/posts/77')
+      .set('Cookie', authCookie(9, 'customer'))
+      .field('title', 'Not allowed')
+      .field('content', 'Not allowed');
+
+    expect(response.status).toBe(403);
+    expect(mockConnection.beginTransaction).not.toHaveBeenCalled();
   });
 
   it('deduplicates inline images and omits markers from the generated summary', async () => {
