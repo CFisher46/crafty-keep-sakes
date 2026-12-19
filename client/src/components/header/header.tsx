@@ -132,10 +132,11 @@ function PageHeader() {
       <Box
         direction="row"
         align="center"
-        pad={{ horizontal: "medium", vertical: "xsmall" }}
-        style={{ minHeight: isMobile ? "116px" : "140px" }}
+        justify={isMobile ? "between" : undefined}
+        pad={{ horizontal: isMobile ? "xsmall" : "medium", vertical: "xsmall" }}
+        style={{ minHeight: isMobile ? "80px" : "140px" }}
       >
-        <Box flex basis="0" align="start">
+        <Box flex={isMobile ? false : true} basis={isMobile ? undefined : "0"} align="start">
           {isMobile ? (
             <Button
               plain
@@ -147,7 +148,7 @@ function PageHeader() {
                   : <Menu color={iconColor} />
               }
               onClick={() => setMenuOpen((open) => !open)}
-              style={{ padding: "8px" }}
+              style={{ width: "44px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center" }}
             />
           ) : null}
         </Box>
@@ -175,7 +176,7 @@ function PageHeader() {
               src="/images/Logo/Logo.PNG"
               alt="Logo"
               style={{
-                height: isMobile ? "104px" : "128px",
+                height: isMobile ? "64px" : "128px",
                 width: "auto",
               }}
             />
@@ -185,10 +186,9 @@ function PageHeader() {
         {/* Mobile icons remain alongside the logo */}
         {isMobile && (
           <Box
-            flex
-            basis="0"
+            flex={false}
             direction="row"
-            gap="medium"
+            gap="none"
             align="center"
             justify="end"
           >
@@ -203,6 +203,7 @@ function PageHeader() {
                 icon={<Notification color={iconColor} size="20px" />}
                 plain
                 disabled={!userId}
+                style={{ width: "44px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center" }}
               />
               {unreadCount > 0 && (
                 <Box
@@ -229,6 +230,7 @@ function PageHeader() {
                   navigate("/Basket");
                 }}
                 plain
+                style={{ width: "44px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center" }}
               />
               {totalItems > 0 && (
                 <Box
@@ -262,6 +264,7 @@ function PageHeader() {
               }}
               icon={<User color={iconColor} size="20px" />}
               plain
+              style={{ width: "44px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center" }}
             />
           </Box>
         )}
@@ -469,6 +472,7 @@ function PageHeader() {
         <Box
           pad={{ horizontal: "medium", vertical: "xsmall" }}
           border={{ color: ui.line, side: "top" }}
+          style={{ maxHeight: "calc(100dvh - 120px)", overflowY: "auto" }}
         >
           <NavigationBar
             vertical

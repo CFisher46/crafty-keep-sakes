@@ -1,8 +1,28 @@
-import { useEffect, useState } from 'react';
+import { Component, lazy, ReactNode, Suspense, useEffect, useState } from 'react';
 import { Box, Layer, Text } from 'grommet';
 import { ActionButton } from '../../features/landingPage/components/ActionButton';
 import { ui } from '../../helpers/theme';
 import type { Policy } from './policies';
+
+const PolicyViewer = lazy(() => import('./policy-viewer'));
+
+class ViewerErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Unable to load policy viewer:', error);
+  }
+
+  render() {
+    return this.state.failed
+      ? <Text role="alert" color="status-critical" margin="small">Unable to display this policy. Use the link below to open the original PDF.</Text>
+      : this.props.children;
+  }
+}
 
 interface PolicyModalProps {
   policy: Policy;
@@ -83,7 +103,11 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
           ) : contentUrl === null ? (
             <Text role="status" margin="small" style={{ color: ui.muted }}>Loading policy...</Text>
           ) : (
-            <iframe title={`${policy.title} PDF`} src={contentUrl} style={{ border: 0, width: '100%', height: '100%', minHeight: 0 }} />
+            <ViewerErrorBoundary key={contentUrl}>
+              <Suspense fallback={<Text role="status" margin="small">Loading policy viewer...</Text>}>
+                <PolicyViewer contentUrl={contentUrl} title={policy.title} />
+              </Suspense>
+            </ViewerErrorBoundary>
           )}
         </Box>
         <Text size="small" style={{ color: ui.muted, flexShrink: 0 }}>

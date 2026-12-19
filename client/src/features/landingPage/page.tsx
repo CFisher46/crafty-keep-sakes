@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { Text, Box, Card } from 'grommet';
+import React, { useContext, useEffect, useRef, useState, useMemo } from 'react';
+import { Text, Box, Card, ResponsiveContext } from 'grommet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchAllProducts } from '../../store/products/productsThunks';
@@ -28,6 +28,7 @@ function Home() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useContext(ResponsiveContext) === 'small';
 
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const userDetails = useAppSelector((state) => state.auth.user);
@@ -191,14 +192,14 @@ function Home() {
   }
 
   return (
-    <Box pad={{ horizontal: 'medium', vertical: 'xsmall' }} gap="small">
+    <Box pad={{ horizontal: isMobile ? 'xsmall' : 'medium', vertical: 'xsmall' }} gap="small">
       {/* Hero & Account / Profile row */}
       <Box direction="row-responsive" gap="small" align="stretch">
         <Box
           flex={{ grow: 2, shrink: 1 }}
           basis="2/3"
           background={ui.sand}
-          pad={{ horizontal: 'large', vertical: 'xlarge' }}
+          pad={isMobile ? 'medium' : { horizontal: 'large', vertical: 'xlarge' }}
           round="xsmall"
           justify="center"
           style={{ minHeight: '300px' }}
@@ -217,7 +218,7 @@ function Home() {
               style={{
                 fontFamily: ui.serif,
                 fontWeight: 400,
-                fontSize: '44px',
+                fontSize: 'clamp(32px, 8vw, 44px)',
                 lineHeight: 1.15,
                 color: ui.ink,
               }}
@@ -227,7 +228,7 @@ function Home() {
             <Text size="medium" style={{ color: ui.muted }}>
               Bespoke, artisan keepsakes made to be cherished for a lifetime.
             </Text>
-            <Box direction="row" gap="small" margin={{ top: 'small' }} style={{ maxWidth: '420px' }}>
+            <Box direction="row" gap="small" wrap margin={{ top: 'small' }} style={{ maxWidth: '420px' }}>
               <ActionButton label="Shop Collection" onClick={() => navigate('/Shop')} />
               <ActionButton label="Read Journal" secondary onClick={() => navigate('/Blog')} />
             </Box>
@@ -239,11 +240,11 @@ function Home() {
           flex={{ grow: 1, shrink: 1 }}
           basis="1/3"
           background="white"
-          pad="large"
+          pad={isMobile ? 'medium' : 'large'}
           round="xsmall"
           border={{ color: ui.line, size: 'xsmall' }}
           justify="center"
-          style={{ minWidth: '280px' }}
+          style={{ minWidth: 0 }}
         >
           {isLoggedIn ? (
             <Box gap="small">
@@ -256,7 +257,7 @@ function Home() {
               <Text size="small" style={{ color: ui.muted }}>
                 Manage your orders, saved items and addresses.
               </Text>
-              <Box direction="row" gap="small" margin={{ top: 'small' }}>
+              <Box direction="row" gap="small" wrap margin={{ top: 'small' }}>
                 <ActionButton label="My Profile" onClick={() => navigate('/profile/' + (userDetails?.id ?? ''))} />
                 <ActionButton label="Log Out" secondary onClick={handleLogout} />
               </Box>
@@ -277,7 +278,7 @@ function Home() {
               <Text size="small" style={{ color: ui.muted }}>
                 View orders, track packages and review products.
               </Text>
-              <Box direction="row" gap="small" margin={{ top: 'small' }}>
+              <Box direction="row" gap="small" wrap margin={{ top: 'small' }}>
                 <ActionButton label="Sign In" onClick={() => setAuthView('login')} />
                 <ActionButton label="Register" secondary onClick={() => setAuthView('register')} />
               </Box>

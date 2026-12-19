@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Form, Text, Box } from 'grommet';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { Form, Text, Box, ResponsiveContext } from 'grommet';
 import ShopFilterBar from '../../components/shop-filters-bar/shop-filter-bar';
 import { useLocation } from 'react-router-dom';
 import { fetchAllProducts, fetchFilteredProducts } from '../../store/products/productsThunks';
@@ -12,10 +12,24 @@ import CommonModal from '../../components/modals/common-modal';
 import { MAX_QUANTITY } from '../../helpers/quantity';
 import { Product } from '../../types';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import styled from 'styled-components';
 import {
   selectAllProducts,
   selectProductsLoading,
 } from '../../store/products/productsSlice';
+
+const ProductActions = styled.div<{ $visible: boolean }>`
+  opacity: ${({ $visible }) => $visible ? 1 : 0};
+  transform: ${({ $visible }) => $visible ? 'none' : 'translateY(8px)'};
+  transition: all 0.25s ease;
+
+  @media (max-width: 768px), (hover: none) {
+    opacity: 1;
+    transform: none;
+
+    button { min-height: 44px; }
+  }
+`;
 
 function Shop() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -30,6 +44,7 @@ function Shop() {
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const basketItems = useAppSelector((state) => state.basket.items);
   const location = useLocation();
+  const isMobile = useContext(ResponsiveContext) === 'small';
 
   const visibleProducts = products.filter(
     (product) => Boolean(product?.id) && Boolean(product?.product_name)
@@ -261,6 +276,10 @@ function Shop() {
                       key={product.id}
                       onMouseEnter={() => setHoveredCard(product.id)}
                       onMouseLeave={() => setHoveredCard(null)}
+                      onFocus={() => setHoveredCard(product.id)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setHoveredCard(null);
+                      }}
                     >
                       <div
                         style={{
@@ -308,8 +327,9 @@ function Shop() {
                             {product.sale_percent}% off
                           </div>
                         )}
-                        <div
-                          onClick={(event) => event.stopPropagation()}
+                        <ProductActions
+                          $visible={isMobile || hovered}
+                          onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
                           style={{
                             position: 'absolute',
                             left: 0,
@@ -320,22 +340,19 @@ function Shop() {
                             flexDirection: 'column',
                             gap: '6px',
                             background: 'linear-gradient(to top, rgba(43,38,35,0.6), rgba(43,38,35,0))',
-                            opacity: hovered ? 1 : 0,
-                            transform: hovered ? 'none' : 'translateY(8px)',
-                            transition: 'all 0.25s ease',
                           }}
                         >
                           <ActionButton
                             label="Add to Basket"
-                            compact
+                            compact={!isMobile}
                             onClick={() => handleAddToCart(product)}
                           />
                           <ActionButton
                             label="View Details"
-                            compact
+                            compact={!isMobile}
                             onClick={() => openModal(product)}
                           />
-                        </div>
+                        </ProductActions>
                       </div>
                       <Box pad={{ top: 'small' }} gap="xxsmall">
                         <Text style={{ fontFamily: ui.serif }}>{product.product_name}</Text>

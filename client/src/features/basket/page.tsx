@@ -1,5 +1,5 @@
-import { Box, Text, Layer, TextInput } from "grommet";
-import { useEffect, useMemo, useState } from "react";
+import { Box, Text, Layer, TextInput, ResponsiveContext } from "grommet";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../../store";
 import {
@@ -32,6 +32,7 @@ const isCompleteDeliveryAddress = (
   );
 
 function Basket() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const dispatch = useDispatch<any>();
   const { items, totalItems } = useSelector((state: RootState) => state.basket);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
@@ -233,10 +234,10 @@ function Basket() {
     clearQuantityDraft(itemId);
   };
 
-  const inputStyle = { borderRadius: 0, fontWeight: 400 };
+  const inputStyle = { borderRadius: 0, fontWeight: 400, ...(isMobile ? { minHeight: 44, fontSize: 16 } : {}) };
   const stepperStyle: React.CSSProperties = {
-    width: 32,
-    height: 32,
+    width: isMobile ? 44 : 32,
+    height: isMobile ? 44 : 32,
     border: `1px solid ${ui.line}`,
     background: 'transparent',
     color: ui.ink,
@@ -255,7 +256,7 @@ function Basket() {
           responsive={false}
           style={{ borderRadius: 0 }}
         >
-          <Box pad="medium" width={{ width: '100%', max: '560px' }} gap="small" background="white">
+          <Box pad="medium" gap="small" background="white" style={{ width: 'min(100vw, 560px)', maxHeight: '90dvh', overflowY: 'auto' }}>
             <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
               Delivery address
             </Text>
@@ -308,7 +309,7 @@ function Basket() {
               onChange={(event) => updateDeliveryField('address_line3', event.target.value)}
               placeholder="Address line 3"
             />
-            <Box direction="row" gap="small">
+            <Box direction={isMobile ? 'column' : 'row'} gap="small">
               <TextInput
                 style={inputStyle}
                 value={deliveryAddress.town}
@@ -333,7 +334,7 @@ function Basket() {
                 {checkoutAddressError}
               </Text>
             )}
-            <Box direction="row" justify="end" gap="small" margin={{ top: 'small' }}>
+            <Box direction={isMobile ? 'column' : 'row'} justify="end" gap="small" margin={{ top: 'small' }}>
               <ActionButton label="Cancel" secondary fixed onClick={() => setShowCheckoutModal(false)} />
               <ActionButton label="Confirm checkout" fixed onClick={handleCheckout} />
             </Box>
@@ -367,8 +368,8 @@ function Basket() {
           <Text style={{ color: ui.muted }}>Your basket is empty.</Text>
         </Box>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, alignItems: 'start' }}>
-          <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))', gap: 24, alignItems: 'start' }}>
+          <div style={{ gridColumn: isMobile ? 'auto' : 'span 2', minWidth: 0 }}>
             <Box background="white" border={{ color: ui.line }} pad={{ horizontal: 'medium' }}>
               {items.map((item, index) => (
                 <Box
@@ -431,7 +432,7 @@ function Basket() {
             </Box>
           </div>
 
-          <Box background="white" border={{ color: ui.line }} pad="medium" gap="medium" style={{ position: 'sticky', top: 16 }}>
+          <Box background="white" border={{ color: ui.line }} pad="medium" gap="medium" style={isMobile ? undefined : { position: 'sticky', top: 16 }}>
             <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '22px', fontWeight: 400, color: ui.ink }}>
               Order summary
             </Text>

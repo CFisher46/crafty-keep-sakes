@@ -1,6 +1,7 @@
 # Crafty Keepsakes – Client
 
 React + TypeScript front-end for the Crafty Keepsakes e-commerce platform. Built with Create React App, Redux Toolkit, Grommet UI, and React Router.
+Requires Node.js 20.16 or later.
 
 ---
 
@@ -83,7 +84,7 @@ Customers can enter a positive whole-number quantity in product details before a
 
 ### `policies/`
 
-Policy PDFs live in `public/policies/` and are loaded when opened. To update a policy, replace its PDF using the same filename and deploy it. The footer and registration form use the same terms PDF. To add another footer policy, add its PDF and an entry to `footerPolicies` in `src/components/policies/policies.ts`. The modal includes a new-tab link for devices that cannot display the PDF inline. Confirm the supplied documents are approved before publishing.
+Policy PDFs live in `public/policies/` and are loaded when opened. To update a policy, replace its PDF using the same filename and deploy it. The footer and registration form use the same terms PDF. To add another footer policy, add its PDF and an entry to `footerPolicies` in `src/components/policies/policies.ts`. The viewer offers page and zoom controls and a new-tab link for devices that cannot display the PDF. The locally bundled PDF.js worker must match the exact version used by `react-pdf`; update both pinned dependencies together. Confirm the supplied documents are approved before publishing.
 
 ### `header/`
 
