@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import ContactPage from './page';
+import { ResponsiveContext } from 'grommet';
 
 describe('ContactPage', () => {
   beforeEach(() => {
@@ -10,6 +11,12 @@ describe('ContactPage', () => {
     fireEvent.change(screen.getByLabelText('Name (required)'), { target: { value: 'Jane Smith' } });
     fireEvent.change(screen.getByLabelText('Your enquiry (required)'), { target: { value: 'Please contact me.' } });
   };
+
+  it('does not label email as required on mobile when a telephone number is sufficient', () => {
+    render(<ResponsiveContext.Provider value="small"><ContactPage /></ResponsiveContext.Provider>);
+    expect(screen.getByLabelText('Email address')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email address (required)')).not.toBeInTheDocument();
+  });
 
   it('accepts a telephone-only enquiry and submits it without authentication', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true });

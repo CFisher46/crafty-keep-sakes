@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { Text, Box, Card } from 'grommet';
+import React, { useContext, useEffect, useRef, useState, useMemo } from 'react';
+import { Text, Box, Card, ResponsiveContext } from 'grommet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchAllProducts } from '../../store/products/productsThunks';
@@ -18,16 +18,18 @@ import { buildApiUrl } from '../../api/apiPath';
 import { ui } from '../../helpers/theme';
 import { getDisplayPrice } from '../../helpers/pricingHelper';
 import { MAX_QUANTITY } from '../../helpers/quantity';
-import PopularGallery from './components/PopularGallery';
+import PopularGallery, { getImage } from './components/PopularGallery';
 import ActionButton from './components/ActionButton';
 import ProductCarousel from './components/ProductCarousel';
 import RecentInvoicesTile from './components/RecentInvoicesTile';
 import BlogSummarySection, { HomepageBlogItem } from './components/BlogSummarySection';
+import useProductModal from '../products/view-details/use-product-modal';
 
 function Home() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useContext(ResponsiveContext) === 'small';
 
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const userDetails = useAppSelector((state) => state.auth.user);
@@ -38,20 +40,9 @@ function Home() {
 
   const accountPanelRef = useRef<HTMLDivElement>(null);
   const [authView, setAuthView] = useState<'none' | 'login' | 'register'>('none');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { selectedProduct, openModal, closeModal } = useProductModal(products, isMobile);
   const [blogs, setBlogs] = useState<HomepageBlogItem[]>([]);
   const [basketError, setBasketError] = useState<string | null>(null);
-
-  const openModal = (product: Product) => {
-    setSelectedProduct(product);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setSelectedProduct(null);
-    setIsModalOpen(false);
-  };
 
   const handleAddToCart = async (product: Product, quantity = 1) => {
     const currentQuantity = basketItems.find((item) => item.id === product.id)?.quantity ?? 0;
@@ -190,20 +181,87 @@ function Home() {
     );
   }
 
+  const heroImage = popularProducts.map((product) => getImage(product.images)).find(Boolean);
+  const accountPanel = (
+    <Box
+      ref={accountPanelRef}
+      flex={{ grow: 1, shrink: 1 }}
+      basis="1/3"
+      background="white"
+      pad={isMobile ? 'medium' : 'large'}
+      round="xsmall"
+      border={{ color: ui.line, size: 'xsmall' }}
+      justify="center"
+      style={{ minWidth: 0 }}
+    >
+      {isLoggedIn ? (
+        <Box gap={isMobile ? '12px' : 'small'}>
+          <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
+            {userType === 'admin' ? 'Admin account' : 'Your account'}
+          </Text>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-section-title-size, 26px)', color: ui.ink }}>
+            Welcome back, {userDetails ? userDetails.first_name : 'Friend'}
+          </Text>
+          <Text size="small" style={{ color: ui.muted }}>
+            Manage your orders, saved items and addresses.
+          </Text>
+          <Box direction="row" gap="small" wrap margin={{ top: 'small' }}>
+            <ActionButton label="My Profile" onClick={() => navigate('/profile/' + (userDetails?.id ?? ''))} />
+            <ActionButton label="Log Out" secondary onClick={handleLogout} />
+          </Box>
+          <Box border={{ side: 'top', color: ui.line }} margin={{ top: 'small' }} pad={{ top: 'small' }}>
+            <RecentInvoicesTile isAdmin={userType === 'admin'} />
+          </Box>
+        </Box>
+      ) : authView !== 'none' ? (
+        <AuthPanel key={authView} initialView={authView} onBack={() => setAuthView('none')} />
+      ) : (
+        <Box gap={isMobile ? '12px' : 'small'}>
+          <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
+            Member area
+          </Text>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-section-title-size, 26px)', color: ui.ink }}>
+            Sign in to your account
+          </Text>
+          <Text size="small" style={{ color: ui.muted }}>
+            View orders, track packages and review products.
+          </Text>
+          <Box direction="row" gap="small" wrap margin={{ top: 'small' }}>
+            <ActionButton label="Sign In" onClick={() => setAuthView('login')} />
+            <ActionButton label="Register" secondary onClick={() => setAuthView('register')} />
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+  const popularGallery = (
+    <Card
+      flex={{ grow: 1, shrink: 1 }}
+      basis="1/2"
+      background="white"
+      pad="medium"
+      round="xsmall"
+      border={{ color: ui.line, size: 'xsmall' }}
+      elevation="none"
+    >
+      <PopularGallery products={popularProducts} onOpenModal={openModal} />
+    </Card>
+  );
+
   return (
-    <Box pad={{ horizontal: 'medium', vertical: 'xsmall' }} gap="small">
+    <Box pad={{ horizontal: isMobile ? 'xsmall' : 'medium', vertical: 'xsmall' }} gap={isMobile ? '16px' : 'small'}>
       {/* Hero & Account / Profile row */}
       <Box direction="row-responsive" gap="small" align="stretch">
         <Box
           flex={{ grow: 2, shrink: 1 }}
           basis="2/3"
           background={ui.sand}
-          pad={{ horizontal: 'large', vertical: 'xlarge' }}
+          pad={isMobile ? 'medium' : { horizontal: 'large', vertical: 'xlarge' }}
           round="xsmall"
           justify="center"
-          style={{ minHeight: '300px' }}
+          style={{ minHeight: isMobile ? undefined : '300px' }}
         >
-          <Box gap="small" style={{ maxWidth: '560px' }}>
+          <Box gap={isMobile ? '12px' : 'small'} style={{ maxWidth: '560px' }}>
             <Text
               size="xsmall"
               weight="bold"
@@ -217,88 +275,34 @@ function Home() {
               style={{
                 fontFamily: ui.serif,
                 fontWeight: 400,
-                fontSize: '44px',
+                fontSize: 'var(--mobile-page-title-size, clamp(32px, 8vw, 44px))',
                 lineHeight: 1.15,
                 color: ui.ink,
               }}
             >
               Crafted with love for your special day
             </Text>
-            <Text size="medium" style={{ color: ui.muted }}>
+            <Text size="medium" style={{ color: ui.muted, ...(isMobile ? { fontSize: '1rem', lineHeight: 1.5 } : {}) }}>
               Bespoke, artisan keepsakes made to be cherished for a lifetime.
             </Text>
-            <Box direction="row" gap="small" margin={{ top: 'small' }} style={{ maxWidth: '420px' }}>
+            <Box direction="row" gap={isMobile ? '12px' : 'small'} wrap margin={{ top: 'small' }} style={{ maxWidth: '420px', ...(isMobile ? { rowGap: '12px' } : {}) }}>
               <ActionButton label="Shop Collection" onClick={() => navigate('/Shop')} />
               <ActionButton label="Read Journal" secondary onClick={() => navigate('/Blog')} />
             </Box>
           </Box>
-        </Box>
-
-        <Box
-          ref={accountPanelRef}
-          flex={{ grow: 1, shrink: 1 }}
-          basis="1/3"
-          background="white"
-          pad="large"
-          round="xsmall"
-          border={{ color: ui.line, size: 'xsmall' }}
-          justify="center"
-          style={{ minWidth: '280px' }}
-        >
-          {isLoggedIn ? (
-            <Box gap="small">
-              <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
-                {userType === 'admin' ? 'Admin account' : 'Your account'}
-              </Text>
-              <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '26px', color: ui.ink }}>
-                Welcome back, {userDetails ? userDetails.first_name : 'Friend'}
-              </Text>
-              <Text size="small" style={{ color: ui.muted }}>
-                Manage your orders, saved items and addresses.
-              </Text>
-              <Box direction="row" gap="small" margin={{ top: 'small' }}>
-                <ActionButton label="My Profile" onClick={() => navigate('/profile/' + (userDetails?.id ?? ''))} />
-                <ActionButton label="Log Out" secondary onClick={handleLogout} />
-              </Box>
-              <Box border={{ side: 'top', color: ui.line }} margin={{ top: 'small' }} pad={{ top: 'small' }}>
-                <RecentInvoicesTile isAdmin={userType === 'admin'} />
-              </Box>
-            </Box>
-          ) : authView !== 'none' ? (
-            <AuthPanel key={authView} initialView={authView} onBack={() => setAuthView('none')} />
-          ) : (
-            <Box gap="small">
-              <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
-                Member area
-              </Text>
-              <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '26px', color: ui.ink }}>
-                Sign in to your account
-              </Text>
-              <Text size="small" style={{ color: ui.muted }}>
-                View orders, track packages and review products.
-              </Text>
-              <Box direction="row" gap="small" margin={{ top: 'small' }}>
-                <ActionButton label="Sign In" onClick={() => setAuthView('login')} />
-                <ActionButton label="Register" secondary onClick={() => setAuthView('register')} />
-              </Box>
-            </Box>
+          {isMobile && heroImage && (
+            <img src={heroImage} alt="" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', marginTop: 16, borderRadius: 2 }} />
           )}
         </Box>
+        {!isMobile && accountPanel}
       </Box>
+
+      {isMobile && popularGallery}
+      {isMobile && accountPanel}
 
       {/* Popular gallery + Journal side by side */}
       <Box direction="row-responsive" gap="small" align="stretch">
-        <Card
-          flex={{ grow: 1, shrink: 1 }}
-          basis="1/2"
-          background="white"
-          pad="medium"
-          round="xsmall"
-          border={{ color: ui.line, size: 'xsmall' }}
-          elevation="none"
-        >
-          <PopularGallery products={popularProducts} onOpenModal={openModal} />
-        </Card>
+        {!isMobile && popularGallery}
         <Card
           flex={{ grow: 1, shrink: 1 }}
           basis="1/2"
@@ -336,13 +340,14 @@ function Home() {
       </Card>
 
       {/* Product Details Modal */}
-      {isModalOpen && selectedProduct && (
+      {selectedProduct && (
         <CommonModal
           title={selectedProduct?.product_name || 'Product Details'}
           type="viewProducts"
           values={selectedProduct}
           onClose={closeModal}
           onAddToBasket={handleAddToCart}
+          basketError={basketError}
         />
       )}
     </Box>

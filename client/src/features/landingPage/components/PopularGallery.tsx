@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Text } from 'grommet';
+import React, { useContext, useState } from 'react';
+import { Box, ResponsiveContext, Text } from 'grommet';
 import { Product } from '../../../types';
 import { ui } from '../../../helpers/theme';
 import SectionHeading from './SectionHeading';
@@ -9,7 +9,7 @@ interface PopularGalleryProps {
   onOpenModal: (product: Product) => void;
 }
 
-const getImage = (images: Product['images']): string | null => {
+export const getImage = (images: Product['images']): string | null => {
   if (Array.isArray(images)) return images[0] ?? null;
   if (typeof images !== 'string' || !images.trim()) return null;
   try {
@@ -25,6 +25,7 @@ const price = (p: Product) =>
 
 export const PopularGallery: React.FC<PopularGalleryProps> = ({ products, onOpenModal }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const isMobile = useContext(ResponsiveContext) === 'small';
 
   return (
     <Box gap="medium" fill>
@@ -36,11 +37,11 @@ export const PopularGallery: React.FC<PopularGalleryProps> = ({ products, onOpen
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gridTemplateRows: 'repeat(2, minmax(110px, 1fr))',
+            gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))',
+            gridTemplateRows: isMobile ? undefined : 'repeat(2, minmax(110px, 1fr))',
             gap: '10px',
             flex: 1,
-            minHeight: '320px',
+            minHeight: isMobile ? undefined : '320px',
           }}
         >
           {products.map((product, index) => {
@@ -60,9 +61,11 @@ export const PopularGallery: React.FC<PopularGalleryProps> = ({ products, onOpen
                 onMouseEnter={() => setHoveredId(product.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 style={{
-                  gridColumn: featured ? 'span 2' : 'span 1',
-                  gridRow: featured ? 'span 2' : 'span 1',
+                  gridColumn: !isMobile && featured ? 'span 2' : 'span 1',
+                  gridRow: !isMobile && featured ? 'span 2' : 'span 1',
                   position: 'relative',
+                  display: isMobile ? 'flex' : undefined,
+                  flexDirection: isMobile ? 'column' : undefined,
                   overflow: 'hidden',
                   borderRadius: '2px',
                   cursor: 'pointer',
@@ -79,7 +82,8 @@ export const PopularGallery: React.FC<PopularGalleryProps> = ({ products, onOpen
                     alt={product.product_name}
                     style={{
                       width: '100%',
-                      height: '100%',
+                      height: isMobile ? 'auto' : '100%',
+                      aspectRatio: isMobile ? '4 / 3' : undefined,
                       objectFit: 'cover',
                       display: 'block',
                       transform: hovered ? 'scale(1.06)' : 'scale(1)',
@@ -87,25 +91,25 @@ export const PopularGallery: React.FC<PopularGalleryProps> = ({ products, onOpen
                     }}
                   />
                 ) : (
-                  <Box fill align="center" justify="center">
+                  <Box fill={!isMobile} align="center" justify="center" style={isMobile ? { aspectRatio: '4 / 3' } : undefined}>
                     <Text size="small" color="dark-4">No Image</Text>
                   </Box>
                 )}
                 <div
                   style={{
-                    position: 'absolute',
+                    position: isMobile ? 'static' : 'absolute',
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    padding: featured ? '24px 14px 12px' : '16px 8px 8px',
-                    background: 'linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0))',
-                    color: 'white',
+                    padding: isMobile ? '8px' : featured ? '24px 14px 12px' : '16px 8px 8px',
+                    background: isMobile ? ui.page : 'linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0))',
+                    color: isMobile ? ui.ink : 'white',
                   }}
                 >
-                  <Text as="div" size={featured ? 'medium' : 'small'} color="white" truncate style={{ fontFamily: ui.serif }}>
+                  <Text as="div" size={featured && !isMobile ? 'medium' : 'small'} color={isMobile ? ui.ink : 'white'} truncate={!isMobile} style={{ fontFamily: ui.serif, overflowWrap: 'anywhere' }}>
                     {product.product_name}
                   </Text>
-                  <Text as="div" size="xsmall" color="white">
+                  <Text as="div" size="xsmall" color={isMobile ? ui.ink : 'white'}>
                     £{price(product).toFixed(2)}
                   </Text>
                 </div>

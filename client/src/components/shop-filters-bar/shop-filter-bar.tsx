@@ -1,7 +1,7 @@
-import { Box, RangeInput, Select, SelectMultiple, Text, TextInput } from "grommet";
+import { Box, RangeInput, Select, SelectMultiple, Text, TextInput, ResponsiveContext } from "grommet";
 import { ui } from "../../helpers/theme";
 import ActionButton from "../../features/landingPage/components/ActionButton";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
     fetchAllProducts,
     fetchFilteredProducts
@@ -17,6 +17,7 @@ import {
 const onSaleOptions = ["Any", "On Sale", "Not On Sale"];
 
 function ShopFilterBar() {
+    const isMobile = useContext(ResponsiveContext) === "small";
     const dispatch = useAppDispatch();
     const products = useAppSelector(selectAllProducts);
     const catalogPriceMin = useAppSelector(selectCatalogPriceMin);
@@ -105,15 +106,16 @@ function ShopFilterBar() {
 
     return (
         <Box
-            pad="medium"
+            pad={isMobile ? "small" : "medium"}
             background="white"
             round="xsmall"
             border={{ color: ui.line, size: "xsmall" }}
             gap="small"
         >
-            <Box direction="row" gap="small" wrap align="center">
-                <Box flex>
+            <Box direction="row" gap={isMobile ? "12px" : "small"} wrap align="center" style={isMobile ? { rowGap: "12px" } : undefined}>
+                <Box flex={isMobile ? false : true} basis={isMobile ? "100%" : undefined}>
                     <TextInput
+                        aria-label="Search for a product"
                         placeholder="Search for a product"
                         value={searchTerm}
                         onChange={(event) => setSearchTerm(event.target.value)}
@@ -125,13 +127,14 @@ function ShopFilterBar() {
                     />
                 </Box>
                 <ActionButton fixed label="Search" onClick={() => handleApplyFilters()} disabled={loading} />
-                <ActionButton fixed label={showFilters ? "Hide Filters" : "Show Filters"} secondary onClick={() => setShowFilters((prev) => !prev)} />
-                <ActionButton fixed label="Apply Filters" onClick={() => handleApplyFilters()} disabled={loading} />
-                <ActionButton fixed label="Reset" secondary onClick={handleResetFilters} disabled={loading} />
+                <ActionButton fixed label={showFilters ? "Hide Filters" : "Show Filters"} secondary aria-expanded={showFilters} aria-controls="shop-filters" onClick={() => setShowFilters((prev) => !prev)} />
+                {!isMobile && <ActionButton fixed label="Apply Filters" onClick={() => handleApplyFilters()} disabled={loading} />}
+                {!isMobile && <ActionButton fixed label="Reset" secondary onClick={handleResetFilters} disabled={loading} />}
             </Box>
 
             {showFilters && (
                 <Box
+                    id="shop-filters"
                     pad="small"
                     round="xsmall"
                     background={ui.sand}
@@ -139,7 +142,7 @@ function ShopFilterBar() {
                     gap="small"
                     wrap
                 >
-                    <Box width="medium">
+                    <Box width={isMobile ? "100%" : "medium"}>
                         <SelectMultiple
                             placeholder="Category"
                             options={categories}
@@ -148,7 +151,7 @@ function ShopFilterBar() {
                         />
                     </Box>
 
-                    <Box width="medium" gap="xsmall">
+                    <Box width={isMobile ? "100%" : "medium"} gap="xsmall">
                         <Text size="small">Min Price: £{boundedPriceMin}</Text>
                         <RangeInput
                             key={`min-${domainMin}-${boundedPriceMax}`}
@@ -175,7 +178,7 @@ function ShopFilterBar() {
                         />
                     </Box>
 
-                    <Box width="small">
+                    <Box width={isMobile ? "100%" : "small"}>
                         <Select
                             placeholder="On Sale"
                             options={onSaleOptions}
@@ -183,6 +186,12 @@ function ShopFilterBar() {
                             onChange={({ option }) => setSelectedOnSale(option as string)}
                         />
                     </Box>
+                    {isMobile && (
+                        <Box direction="row" gap="small" wrap>
+                            <ActionButton label="Apply Filters" onClick={() => { handleApplyFilters(); setShowFilters(false); }} disabled={loading} />
+                            <ActionButton label="Reset" secondary onClick={handleResetFilters} disabled={loading} />
+                        </Box>
+                    )}
                 </Box>
             )}
         </Box>

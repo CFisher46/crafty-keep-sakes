@@ -108,6 +108,7 @@ docker-compose.nas.yml   NAS deployment (API and Cloudflare Tunnel)
 ## Local setup
 
 This project has separate frontend (`client`) and backend (`server`) apps.
+The client requires Node.js 20.16 or later; CI uses Node.js 22.
 
 ### 1) Create env files
 

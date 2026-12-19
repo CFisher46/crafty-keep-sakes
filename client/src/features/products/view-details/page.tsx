@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Box, Text, Image, Button } from 'grommet';
+import { useContext, useRef, useState } from 'react';
+import { Box, Text, Image, Button, ResponsiveContext } from 'grommet';
 import { FormClose } from 'grommet-icons';
 import { Product } from '../../../types';
 import { ui } from '../../../helpers/theme';
@@ -14,14 +14,18 @@ function ProductModal({
   values,
   onClose,
   onAddToBasket,
+  basketError,
 }: {
   title: string;
   values?: Product;
   onClose?: () => void;
   onAddToBasket?: (product: Product, quantity: number) => void;
+  basketError?: string | null;
 }) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState('1');
+  const isMobile = useContext(ResponsiveContext) === 'small';
+  const touchStart = useRef<number | null>(null);
   const product = values;
 
   if (!product) {
@@ -43,12 +47,26 @@ function ProductModal({
   const categories = product.category
     ? product.category.split(',').map((c) => c.trim()).filter(Boolean)
     : [];
+  const purchaseControls = onAddToBasket && (
+    <Box gap={isMobile ? '12px' : 'small'} pad={{ top: 'small' }} style={{ borderTop: `1px solid ${ui.line}` }}>
+      <Text size="small">Quantity</Text>
+      <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
+      {parseQuantity(quantity) !== null && (
+        <Text>Total: £{calculateSalePrice(product.price, product.sale_percent, product.on_sale, parseQuantity(quantity) ?? 0).toFixed(2)}</Text>
+      )}
+      <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
+        const amount = parseQuantity(quantity);
+        if (amount !== null) onAddToBasket(product, amount);
+      }} />
+      {basketError && <Text role="alert" color="status-critical">{basketError}</Text>}
+    </Box>
+  );
 
   return (
-    <Box background="white" style={{ position: 'relative', minWidth: 0 }}>
+    <Box background="white" style={{ position: 'relative', minWidth: 0, flex: '0 0 auto' }}>
       {onClose && (
-        <Box style={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
-          <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ padding: 8 }} />
+        <Box direction="row" justify="end" background="white" style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+          <Button plain icon={<FormClose />} a11yTitle="Close" onClick={onClose} style={{ width: 44, height: 44 }} />
         </Box>
       )}
       <Box
@@ -61,11 +79,22 @@ function ProductModal({
           style={{ minWidth: 0 }}
           background={ui.sand}
           pad="medium"
-          gap="small"
+          gap={isMobile ? '12px' : 'small'}
         >
           {images.length > 0 ? (
             <>
-              <Box height="medium" width="100%" overflow="hidden">
+              <Box
+                width="100%"
+                overflow="hidden"
+                style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto', ...(isMobile ? { touchAction: 'pan-y' } : {}) }}
+                onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
+                onTouchEnd={(event) => {
+                  if (!isMobile || touchStart.current === null) return;
+                  const delta = event.changedTouches[0].clientX - touchStart.current;
+                  if (Math.abs(delta) > 50) setSelectedImage((current) => Math.max(0, Math.min(images.length - 1, current + (delta < 0 ? 1 : -1))));
+                  touchStart.current = null;
+                }}
+              >
                 <Image
                   src={images[selectedImage] ?? images[0]}
                   fit="contain"
@@ -73,7 +102,7 @@ function ProductModal({
                 />
               </Box>
               {images.length > 1 && (
-                <Box direction="row" gap="xsmall" wrap justify="center">
+                <Box direction="row" gap="xsmall" wrap={!isMobile} justify={isMobile ? 'start' : 'center'} style={{ rowGap: '6px', overflowX: isMobile ? 'auto' : undefined }}>
                   {images.map((image, index) => (
                     <Button
                       key={index}
@@ -81,10 +110,11 @@ function ProductModal({
                       aria-pressed={selectedImage === index}
                       onClick={() => setSelectedImage(index)}
                       plain
+                      style={{ flex: '0 0 auto' }}
                     >
                       <Box
-                        height="xsmall"
-                        width="xsmall"
+                        height="56px"
+                        width="56px"
                         overflow="hidden"
                         background="white"
                         style={{
@@ -105,7 +135,7 @@ function ProductModal({
               )}
             </>
           ) : (
-            <Box height="medium" align="center" justify="center">
+            <Box align="center" justify="center" style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto' }}>
               <Text color={ui.muted}>No Image</Text>
             </Box>
           )}
@@ -116,22 +146,23 @@ function ProductModal({
           pad="medium"
           gap="small"
         >
-          <Box as="section" aria-label="Product information" gap="small">
+          <Box as="section" aria-label="Product information" gap={isMobile ? '12px' : 'small'}>
             <Text
               as="h1"
               margin="none"
               style={{
                 fontFamily: ui.serif,
-                fontSize: 'clamp(24px, 2vw, 30px)',
+                fontSize: isMobile ? '1.375rem' : 'clamp(24px, 2vw, 30px)',
                 lineHeight: 1.2,
                 color: ui.ink,
+                overflowWrap: 'anywhere',
               }}
             >
               {title || product.product_name}
             </Text>
             {product.on_sale ? (
               <Box direction="row" gap="small" align="baseline" wrap>
-                <Text size="large" weight="bold" color="status-critical">
+                <Text size="large" weight="bold" color="status-critical" style={isMobile ? { fontSize: '1.125rem', lineHeight: 1.4 } : undefined}>
                   £{getDisplayPrice(product.price, product.sale_percent, product.on_sale).toFixed(2)} ({product.sale_percent}% off)
                 </Text>
                 <Text size="small" color={ui.muted} style={{ textDecoration: 'line-through' }}>
@@ -139,8 +170,9 @@ function ProductModal({
                 </Text>
               </Box>
             ) : (
-              <Text size="large" color={ui.ink}>RRP: £{Number(product.price).toFixed(2)}</Text>
+              <Text size="large" color={ui.ink} style={isMobile ? { fontSize: '1.125rem', lineHeight: 1.4 } : undefined}>RRP: £{Number(product.price).toFixed(2)}</Text>
             )}
+            {isMobile && purchaseControls}
             <Box style={{ borderTop: `1px solid ${ui.line}` }} margin={{ vertical: 'xsmall' }} />
             <Text
               as="p"
@@ -162,6 +194,8 @@ function ProductModal({
                       padding: '2px 10px',
                       borderRadius: '2px',
                       color: ui.ink,
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {c}
@@ -170,23 +204,7 @@ function ProductModal({
               </Box>
             )}
 
-            {onAddToBasket && (
-              <Box
-                gap="small"
-                pad={{ top: 'small' }}
-                style={{ borderTop: `1px solid ${ui.line}` }}
-              >
-                <Text size="small">Quantity</Text>
-                <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
-                {parseQuantity(quantity) !== null && (
-                  <Text>Total: £{calculateSalePrice(product.price, product.sale_percent, product.on_sale, parseQuantity(quantity) ?? 0).toFixed(2)}</Text>
-                )}
-                <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
-                  const amount = parseQuantity(quantity);
-                  if (amount !== null) onAddToBasket(product, amount);
-                }} />
-              </Box>
-            )}
+            {!isMobile && purchaseControls}
           </Box>
         </Box>
       </Box>

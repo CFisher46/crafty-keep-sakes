@@ -1,6 +1,7 @@
 # Crafty Keepsakes – Client
 
 React + TypeScript front-end for the Crafty Keepsakes e-commerce platform. Built with Create React App, Redux Toolkit, Grommet UI, and React Router.
+Requires Node.js 20.16 or later.
 
 ---
 
@@ -69,6 +70,8 @@ Shared, reusable UI components used across multiple features.
 
 Customers can enter a positive whole-number quantity in product details before adding to the basket; adding directly from a product card adds one item. Basket quantities can be typed directly; totals preview the entered quantity and the change is saved when leaving the field. Checkout is unavailable while a quantity is invalid or being saved. Admins may leave quantity blank when creating a product; it defaults to zero in the existing stock field and does not indicate a separate made-to-order status.
 
+On phones, product details open as a full-screen sheet. The sheet uses navigation state so Back closes it and Forward reopens it without losing the shop's URL filters. Product images support swiping and thumbnail selection. Customer invoice history uses order cards instead of the desktop table; sign-in is still required for checkout.
+
 ### `buttons/`
 
 | File | Description |
@@ -83,7 +86,7 @@ Customers can enter a positive whole-number quantity in product details before a
 
 ### `policies/`
 
-Policy PDFs live in `public/policies/` and are loaded when opened. To update a policy, replace its PDF using the same filename and deploy it. The footer and registration form use the same terms PDF. To add another footer policy, add its PDF and an entry to `footerPolicies` in `src/components/policies/policies.ts`. The modal includes a new-tab link for devices that cannot display the PDF inline. Confirm the supplied documents are approved before publishing.
+Policy PDFs live in `public/policies/` and are loaded when opened. To update a policy, replace its PDF using the same filename and deploy it. The footer and registration form use the same terms PDF. To add another footer policy, add its PDF and an entry to `footerPolicies` in `src/components/policies/policies.ts`. The viewer offers page and zoom controls and a new-tab link for devices that cannot display the PDF. The locally bundled PDF.js worker must match the exact version used by `react-pdf`; update both pinned dependencies together. Confirm the supplied documents are approved before publishing.
 
 ### `header/`
 
@@ -184,7 +187,8 @@ Admin-only section at `/Admin`. Contains tabbed sub-pages for audits, custom rep
 
 | File | Description |
 |------|-------------|
-| `page.tsx` | Product detail modal content. Renders a full product view with an image carousel (Grommet `Carousel`), product name, description, price, and category. Used inside `CommonModal`. |
+| `page.tsx` | Product detail content with an image preview and thumbnails, product information, quantity and reviews. Used inside `CommonModal`. |
+| `use-product-modal.ts` | Keeps desktop modal selection locally and stores phone sheet selection in navigation state. |
 
 ### `profile/`
 
