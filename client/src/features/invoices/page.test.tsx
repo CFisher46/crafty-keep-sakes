@@ -68,9 +68,29 @@ describe('Invoice pages', () => {
         <ResponsiveContext.Provider value="small"><MyInvoicesPage /></ResponsiveContext.Provider>
       </Provider>
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'View invoice INV-001' }));
+    const viewInvoice = await screen.findByRole('button', { name: 'View invoice INV-001' });
+    expect(screen.getByRole('heading', { name: 'My invoices' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search invoice number')).toBeInTheDocument();
+    fireEvent.click(viewInvoice);
     expect(await screen.findByText('Invoice id: INV-001')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('filters mobile order cards without hiding the invoice controls', async () => {
+    mockApi([order, { ...order, id: 11, invoice_id: 91, invoice_number: 'INV-002' }]);
+    render(
+      <Provider store={buildStore()}>
+        <ResponsiveContext.Provider value="small"><MyInvoicesPage /></ResponsiveContext.Provider>
+      </Provider>
+    );
+
+    await screen.findByRole('button', { name: 'View invoice INV-001' });
+    const search = screen.getByPlaceholderText('Search invoice number');
+    fireEvent.change(search, { target: { value: 'INV-002' } });
+    expect(screen.queryByRole('button', { name: 'View invoice INV-001' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View invoice INV-002' })).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'missing' } });
+    expect(screen.getByText('No invoices match the current filter.')).toBeInTheDocument();
   });
 
   it('lists the signed-in customers own invoices without management controls', async () => {
