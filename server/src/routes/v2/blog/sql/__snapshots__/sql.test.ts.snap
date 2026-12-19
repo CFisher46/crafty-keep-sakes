@@ -25,6 +25,8 @@ exports[`comments SQL SELECT_POST_COMMENTS remains unchanged 1`] = `
           ORDER BY bc.created_at DESC"
 `;
 
+exports[`posts SQL DELETE_POST_IMAGES remains unchanged 1`] = `"DELETE FROM blog_post_images_v2 WHERE post_id = ?"`;
+
 exports[`posts SQL INSERT_POST remains unchanged 1`] = `"INSERT INTO blog_posts_v2 (title, summary, content, blocks, author_id) VALUES (?, ?, ?, ?, ?)"`;
 
 exports[`posts SQL INSERT_POST_IMAGE remains unchanged 1`] = `"INSERT INTO blog_post_images_v2 (post_id, image_url, sort_order) VALUES (?, ?, ?)"`;
@@ -49,6 +51,8 @@ exports[`posts SQL SELECT_POSTS remains unchanged 1`] = `
       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = bp.author_id
       ORDER BY bp.created_at DESC"
 `;
+
+exports[`posts SQL UPDATE_POST remains unchanged 1`] = `"UPDATE blog_posts_v2 SET title = ?, summary = ?, content = ?, blocks = ? WHERE id = ?"`;
 
 exports[`reactions SQL INSERT_REACTION remains unchanged 1`] = `"INSERT INTO blog_post_reactions_v2 (post_id, user_id, reaction_type) VALUES (?, ?, ?)"`;
 

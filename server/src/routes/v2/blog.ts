@@ -13,7 +13,7 @@ import {
   isRecentPost,
   type BlogBlock,
 } from './blog.utils';
-import { INSERT_POST, INSERT_POST_IMAGE, SELECT_POST_BY_ID, SELECT_POST_ID, SELECT_POST_IMAGES, SELECT_POSTS } from './blog/sql/posts';
+import { DELETE_POST_IMAGES, INSERT_POST, INSERT_POST_IMAGE, SELECT_POST_BY_ID, SELECT_POST_ID, SELECT_POST_IMAGES, SELECT_POSTS, UPDATE_POST } from './blog/sql/posts';
 import { INSERT_POST_COMMENT, SELECT_COMMENT_NOTIFICATION_DETAILS, SELECT_POST_COMMENTS } from './blog/sql/comments';
 import { INSERT_REACTION, SELECT_POST_DISLIKE_COUNT, SELECT_POST_LIKE_COUNT, SELECT_USER_REACTION, UPDATE_REACTION } from './blog/sql/reactions';
 import { SELECT_POST_VIEW, UPSERT_POST_VIEW } from './blog/sql/views';
@@ -246,6 +246,103 @@ router.post('/posts', verifyAuthToken, requireRole('admin'), (req, res, next) =>
   } catch (error) {
     console.error('Create blog post error:', error);
     res.status(400).json({ error: error instanceof Error ? error.message : 'Unable to create blog post' });
+  }
+});
+
+router.put('/posts/:id', verifyAuthToken, requireRole('admin'), (req, res, next) => {
+  upload.array('images')(req, res, (err) => {
+    if (err) {
+      console.error('Blog image upload filter error:', err);
+      res.status(400).json({ error: err.message || 'Image upload failed' });
+      return;
+    }
+    next();
+  });
+}, async (req, res) => {
+  const postId = Number(req.params.id);
+  if (!Number.isSafeInteger(postId) || postId <= 0) {
+    res.status(400).json({ error: 'Invalid post id' });
+    return;
+  }
+
+  let payload: ReturnType<typeof normalizePostPayload>;
+  let keepImageIds: number[];
+  try {
+    payload = normalizePostPayload(req.body);
+    const parsedIds = JSON.parse(String(req.body?.keepImageIds ?? '[]')) as unknown;
+    if (
+      !Array.isArray(parsedIds) ||
+      parsedIds.some((id) => !Number.isSafeInteger(Number(id)) || Number(id) <= 0)
+    ) {
+      throw new Error('Invalid image selection');
+    }
+    keepImageIds = parsedIds.map(Number);
+    if (new Set(keepImageIds).size !== keepImageIds.length) {
+      throw new Error('Invalid image selection');
+    }
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid blog post data' });
+    return;
+  }
+
+  let connection: Awaited<ReturnType<typeof db.getConnection>> | undefined;
+  let inTransaction = false;
+  try {
+    const transactionConnection = await db.getConnection();
+    connection = transactionConnection;
+    await transactionConnection.beginTransaction();
+    inTransaction = true;
+
+    const [postRows] = await transactionConnection.query(SELECT_POST_ID, [postId]);
+    if (!Array.isArray(postRows) || !postRows.length) {
+      await transactionConnection.rollback();
+      inTransaction = false;
+      res.status(404).json({ error: 'Blog post not found' });
+      return;
+    }
+
+    const [imageRows] = await transactionConnection.query(SELECT_POST_IMAGES, [postId]);
+    const existingImages = Array.isArray(imageRows)
+      ? imageRows as Array<{ id: number; image_url: string }>
+      : [];
+    const imageById = new Map(existingImages.map((image) => [Number(image.id), image]));
+    if (keepImageIds.some((imageId) => !imageById.has(imageId))) {
+      await transactionConnection.rollback();
+      inTransaction = false;
+      res.status(400).json({ error: 'Invalid image selection' });
+      return;
+    }
+
+    await transactionConnection.query(UPDATE_POST, [
+      payload.title,
+      payload.summary,
+      payload.content,
+      payload.blocks ? JSON.stringify(payload.blocks) : null,
+      postId,
+    ]);
+    await transactionConnection.query(DELETE_POST_IMAGES, [postId]);
+
+    const files = Array.isArray(req.files) ? req.files : [];
+    const retainedImages = keepImageIds.map((id) => imageById.get(id)!);
+    const imageRecords = [
+      ...retainedImages.map((image) => image.image_url),
+      ...files.map((file) => getStoredImagePath(file, 'blog/')),
+    ];
+    for (const [index, imageUrl] of imageRecords.entries()) {
+      await transactionConnection.query(INSERT_POST_IMAGE, [postId, imageUrl, index + 1]);
+    }
+
+    await transactionConnection.commit();
+    inTransaction = false;
+    res.status(200).json({ message: 'Blog post updated' });
+  } catch (error) {
+    if (connection && inTransaction) {
+      await connection.rollback();
+    }
+    console.error('Update blog post error:', error);
+    res.status(500).json({ error: 'Unable to update blog post' });
+  } finally {
+    connection?.release();
   }
 });
 
