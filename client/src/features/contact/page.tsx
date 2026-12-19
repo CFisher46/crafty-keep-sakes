@@ -1,5 +1,5 @@
-import { Box, Text, TextArea, TextInput } from 'grommet';
-import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { Box, ResponsiveContext, Text, TextArea, TextInput } from 'grommet';
+import { useContext, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { buildApiUrl } from '../../api/apiPath';
 import { ui } from '../../helpers/theme';
 import { isValidEmail } from '../../helpers/userValidation';
@@ -15,6 +15,7 @@ const labelStyle: CSSProperties = {
 const inputStyle: CSSProperties = { width: '100%', borderRadius: 0, fontWeight: 400 };
 
 export default function ContactPage() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -90,7 +91,7 @@ export default function ContactPage() {
               <TextInput id="contact-name" style={inputStyle} autoComplete="name" maxLength={120} value={form.name} onChange={(e) => update('name', e.target.value)} />
             </Box>
             <Box gap="xsmall">
-              <label htmlFor="contact-email" style={labelStyle}>Email address (required)</label>
+              <label htmlFor="contact-email" style={labelStyle}>{isMobile ? 'Email address' : 'Email address (required)'}</label>
               <TextInput id="contact-email" style={inputStyle} type="email" autoComplete="email" maxLength={254} value={form.email} onChange={(e) => update('email', e.target.value)} />
             </Box>
             <Box gap="xsmall">

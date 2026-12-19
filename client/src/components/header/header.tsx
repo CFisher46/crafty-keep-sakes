@@ -117,12 +117,12 @@ function PageHeader() {
       <Box
         background={ui.ink}
         align="center"
-        pad={{ vertical: "6px", horizontal: "small" }}
+        pad={{ vertical: isMobile ? "2px" : "6px", horizontal: "small" }}
       >
         <Text
           size="xsmall"
           color="white"
-          style={{ letterSpacing: "0.16em", textTransform: "uppercase" }}
+          style={{ letterSpacing: isMobile ? "0.08em" : "0.16em", textTransform: "uppercase", ...(isMobile ? { fontSize: "10px", textAlign: "center" } : {}) }}
         >
           Handcrafted wedding keepsakes · Made with love
         </Text>
@@ -134,7 +134,7 @@ function PageHeader() {
         align="center"
         justify={isMobile ? "between" : undefined}
         pad={{ horizontal: isMobile ? "xsmall" : "medium", vertical: "xsmall" }}
-        style={{ minHeight: isMobile ? "80px" : "140px" }}
+        style={{ minHeight: isMobile ? "64px" : "140px" }}
       >
         <Box flex={isMobile ? false : true} basis={isMobile ? undefined : "0"} align="start">
           {isMobile ? (
@@ -176,7 +176,7 @@ function PageHeader() {
               src="/images/Logo/Logo.PNG"
               alt="Logo"
               style={{
-                height: isMobile ? "64px" : "128px",
+                height: isMobile ? "48px" : "128px",
                 width: "auto",
               }}
             />
@@ -447,7 +447,7 @@ function PageHeader() {
           />
           <Box
             background="white"
-            pad="large"
+            pad={isMobile ? "small" : "large"}
             role="dialog"
             aria-label="Sign in"
             border={{ color: ui.line }}

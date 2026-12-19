@@ -6,6 +6,7 @@ import AllInvoicesPage from '../reporting/invoices/page';
 import authReducer from '../../store/auth/authSlice';
 import usersReducer from '../../store/users/usersSlice';
 import basketReducer from '../../store/basket/basketSlice';
+import { ResponsiveContext } from 'grommet';
 
 const mockNavigate = jest.fn();
 let mockSearch = '';
@@ -59,6 +60,18 @@ const mockApi = (orders: unknown[]) => {
 
 describe('Invoice pages', () => {
   afterEach(() => jest.clearAllMocks());
+
+  it('opens a customer invoice directly from its mobile order card', async () => {
+    mockApi([order]);
+    render(
+      <Provider store={buildStore()}>
+        <ResponsiveContext.Provider value="small"><MyInvoicesPage /></ResponsiveContext.Provider>
+      </Provider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'View invoice INV-001' }));
+    expect(await screen.findByText('Invoice id: INV-001')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
 
   it('lists the signed-in customers own invoices without management controls', async () => {
     mockApi([order]);

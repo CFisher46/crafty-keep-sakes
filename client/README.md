@@ -70,6 +70,8 @@ Shared, reusable UI components used across multiple features.
 
 Customers can enter a positive whole-number quantity in product details before adding to the basket; adding directly from a product card adds one item. Basket quantities can be typed directly; totals preview the entered quantity and the change is saved when leaving the field. Checkout is unavailable while a quantity is invalid or being saved. Admins may leave quantity blank when creating a product; it defaults to zero in the existing stock field and does not indicate a separate made-to-order status.
 
+On phones, product details open as a full-screen sheet. The sheet uses navigation state so Back closes it and Forward reopens it without losing the shop's URL filters. Product images support swiping and thumbnail selection. Customer invoice history uses order cards instead of the desktop table; sign-in is still required for checkout.
+
 ### `buttons/`
 
 | File | Description |
@@ -185,7 +187,8 @@ Admin-only section at `/Admin`. Contains tabbed sub-pages for audits, custom rep
 
 | File | Description |
 |------|-------------|
-| `page.tsx` | Product detail modal content. Renders a full product view with an image carousel (Grommet `Carousel`), product name, description, price, and category. Used inside `CommonModal`. |
+| `page.tsx` | Product detail content with an image preview and thumbnails, product information, quantity and reviews. Used inside `CommonModal`. |
+| `use-product-modal.ts` | Keeps desktop modal selection locally and stores phone sheet selection in navigation state. |
 
 ### `profile/`
 

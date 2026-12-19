@@ -10,9 +10,11 @@ interface ActionButtonProps {
   fixed?: boolean;
   compact?: boolean;
   type?: 'button' | 'submit';
+  'aria-expanded'?: boolean;
+  'aria-controls'?: string;
 }
 
-export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, secondary, disabled, fixed, compact, type }) => {
+export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, secondary, disabled, fixed, compact, type, 'aria-expanded': expanded, 'aria-controls': controls }) => {
   const [hovered, setHovered] = useState(false);
 
   const primary = {
@@ -31,6 +33,8 @@ export const ActionButton: React.FC<ActionButtonProps> = ({ label, onClick, seco
       plain
       label={label}
       type={type}
+      aria-expanded={expanded}
+      aria-controls={controls}
       onClick={onClick}
       disabled={disabled}
       onMouseEnter={() => setHovered(true)}

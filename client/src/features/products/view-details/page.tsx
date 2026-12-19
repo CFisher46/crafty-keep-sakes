@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Box, Text, Image, Button } from 'grommet';
+import { useContext, useRef, useState } from 'react';
+import { Box, Text, Image, Button, ResponsiveContext } from 'grommet';
 import { FormClose } from 'grommet-icons';
 import { Product } from '../../../types';
 import { ui } from '../../../helpers/theme';
@@ -14,14 +14,18 @@ function ProductModal({
   values,
   onClose,
   onAddToBasket,
+  basketError,
 }: {
   title: string;
   values?: Product;
   onClose?: () => void;
   onAddToBasket?: (product: Product, quantity: number) => void;
+  basketError?: string | null;
 }) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState('1');
+  const isMobile = useContext(ResponsiveContext) === 'small';
+  const touchStart = useRef<number | null>(null);
   const product = values;
 
   if (!product) {
@@ -43,6 +47,20 @@ function ProductModal({
   const categories = product.category
     ? product.category.split(',').map((c) => c.trim()).filter(Boolean)
     : [];
+  const purchaseControls = onAddToBasket && (
+    <Box gap="small" pad={{ top: 'small' }} style={{ borderTop: `1px solid ${ui.line}` }}>
+      <Text size="small">Quantity</Text>
+      <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
+      {parseQuantity(quantity) !== null && (
+        <Text>Total: £{calculateSalePrice(product.price, product.sale_percent, product.on_sale, parseQuantity(quantity) ?? 0).toFixed(2)}</Text>
+      )}
+      <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
+        const amount = parseQuantity(quantity);
+        if (amount !== null) onAddToBasket(product, amount);
+      }} />
+      {basketError && <Text role="alert" color="status-critical">{basketError}</Text>}
+    </Box>
+  );
 
   return (
     <Box background="white" style={{ position: 'relative', minWidth: 0, flex: '0 0 auto' }}>
@@ -65,7 +83,18 @@ function ProductModal({
         >
           {images.length > 0 ? (
             <>
-              <Box width="100%" overflow="hidden" style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto' }}>
+              <Box
+                width="100%"
+                overflow="hidden"
+                style={{ height: 'clamp(200px, 70vw, 384px)', flex: '0 0 auto', ...(isMobile ? { touchAction: 'pan-y' } : {}) }}
+                onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
+                onTouchEnd={(event) => {
+                  if (!isMobile || touchStart.current === null) return;
+                  const delta = event.changedTouches[0].clientX - touchStart.current;
+                  if (Math.abs(delta) > 50) setSelectedImage((current) => Math.max(0, Math.min(images.length - 1, current + (delta < 0 ? 1 : -1))));
+                  touchStart.current = null;
+                }}
+              >
                 <Image
                   src={images[selectedImage] ?? images[0]}
                   fit="contain"
@@ -73,7 +102,7 @@ function ProductModal({
                 />
               </Box>
               {images.length > 1 && (
-                <Box direction="row" gap="xsmall" wrap justify="center" style={{ rowGap: '6px' }}>
+                <Box direction="row" gap="xsmall" wrap={!isMobile} justify={isMobile ? 'start' : 'center'} style={{ rowGap: '6px', overflowX: isMobile ? 'auto' : undefined }}>
                   {images.map((image, index) => (
                     <Button
                       key={index}
@@ -143,6 +172,7 @@ function ProductModal({
             ) : (
               <Text size="large" color={ui.ink}>RRP: £{Number(product.price).toFixed(2)}</Text>
             )}
+            {isMobile && purchaseControls}
             <Box style={{ borderTop: `1px solid ${ui.line}` }} margin={{ vertical: 'xsmall' }} />
             <Text
               as="p"
@@ -174,23 +204,7 @@ function ProductModal({
               </Box>
             )}
 
-            {onAddToBasket && (
-              <Box
-                gap="small"
-                pad={{ top: 'small' }}
-                style={{ borderTop: `1px solid ${ui.line}` }}
-              >
-                <Text size="small">Quantity</Text>
-                <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
-                {parseQuantity(quantity) !== null && (
-                  <Text>Total: £{calculateSalePrice(product.price, product.sale_percent, product.on_sale, parseQuantity(quantity) ?? 0).toFixed(2)}</Text>
-                )}
-                <ActionButton label="Add to Basket" disabled={parseQuantity(quantity) === null} onClick={() => {
-                  const amount = parseQuantity(quantity);
-                  if (amount !== null) onAddToBasket(product, amount);
-                }} />
-              </Box>
-            )}
+            {!isMobile && purchaseControls}
           </Box>
         </Box>
       </Box>

@@ -130,6 +130,8 @@ function UserLogin() {
         <Box gap="xxsmall" margin={{ top: "xsmall" }}>
           <Text as="label" style={labelStyle}>Email</Text>
           <TextInput
+            id="login-email"
+            aria-label="Email"
             name="email"
             placeholder="Username"
             type="email"
@@ -144,6 +146,8 @@ function UserLogin() {
         <Box gap="xxsmall">
           <Text as="label" style={labelStyle}>Password</Text>
           <TextInput
+            id="login-password"
+            aria-label="Password"
             name="password"
             placeholder="Password"
             type="password"
