@@ -140,6 +140,30 @@ describe('blog v2 routes', () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({ message: 'Post view recorded' });
+    expect(mockedDbQuery.mock.calls[1][1]).toEqual([5, 12]);
+  });
+
+  it.each([
+    { existing: [], type: 'like', status: 201, operation: 'INSERT', values: [5, 9, 'like'] },
+    { existing: [{ id: 21, reaction_type: 'like' }], type: 'dislike', status: 201, operation: 'UPDATE', values: ['dislike', 21] },
+    { existing: [{ id: 21, reaction_type: 'like' }], type: 'like', status: 200, operation: null, values: null },
+  ])('handles a $type reaction with existing reactions $existing', async ({ existing, type, status, operation, values }) => {
+    mockedDbQuery.mockResolvedValueOnce([existing]).mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+    const response = await request(app)
+      .post('/api/v2/blog/posts/5/reactions')
+      .set('Cookie', authCookie(9, 'customer'))
+      .send({ type });
+
+    expect(response.status).toBe(status);
+    expect(response.body.reaction).toEqual({ post_id: 5, user_id: 9, type });
+    expect(mockedDbQuery.mock.calls[0][1]).toEqual([5, 9]);
+    if (operation) {
+      expect(mockedDbQuery.mock.calls[1][0]).toContain(operation);
+      expect(mockedDbQuery.mock.calls[1][1]).toEqual(values);
+    } else {
+      expect(mockedDbQuery).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('allows admins to create a blog post', async () => {
@@ -190,7 +214,7 @@ describe('blog v2 routes', () => {
   });
 
   it('allows authenticated users to add a comment', async () => {
-    mockedDbQuery.mockResolvedValueOnce([{ insertId: 21 }]);
+    mockedDbQuery.mockResolvedValueOnce([{ insertId: 21 }]).mockResolvedValueOnce([[]]);
 
     const response = await request(app)
       .post('/api/v2/blog/posts/5/comments')
@@ -204,5 +228,6 @@ describe('blog v2 routes', () => {
       message: 'Comment added',
       comment: { post_id: 5, user_id: 9, comment: 'I enjoyed this' },
     });
+    expect(mockedDbQuery.mock.calls[1][1]).toEqual([9, 5]);
   });
 });

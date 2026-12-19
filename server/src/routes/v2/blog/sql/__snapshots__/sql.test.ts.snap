@@ -1,0 +1,65 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`comments SQL INSERT_POST_COMMENT remains unchanged 1`] = `"INSERT INTO blog_post_comments_v2 (post_id, user_id, comment) VALUES (?, ?, ?)"`;
+
+exports[`comments SQL SELECT_COMMENT_NOTIFICATION_DETAILS remains unchanged 1`] = `
+"SELECT bp.title, bp.author_id,
+                (SELECT TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, '')))
+                 FROM customer_profiles_v2 cp WHERE cp.user_id = ?) AS commenter_name
+         FROM blog_posts_v2 bp WHERE bp.id = ?"
+`;
+
+exports[`comments SQL SELECT_POST_COMMENTS remains unchanged 1`] = `
+"SELECT
+            bc.id,
+            bc.user_id,
+            CASE
+              WHEN bc.user_id IS NULL THEN 'Former user'
+              ELSE TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, '')))
+            END AS user_name,
+            bc.comment,
+            bc.created_at
+          FROM blog_post_comments_v2 bc
+          LEFT JOIN customer_profiles_v2 cp ON cp.user_id = bc.user_id
+          WHERE bc.post_id = ?
+          ORDER BY bc.created_at DESC"
+`;
+
+exports[`posts SQL INSERT_POST remains unchanged 1`] = `"INSERT INTO blog_posts_v2 (title, summary, content, blocks, author_id) VALUES (?, ?, ?, ?, ?)"`;
+
+exports[`posts SQL INSERT_POST_IMAGE remains unchanged 1`] = `"INSERT INTO blog_post_images_v2 (post_id, image_url, sort_order) VALUES (?, ?, ?)"`;
+
+exports[`posts SQL SELECT_POST_BY_ID remains unchanged 1`] = `"SELECT id, title, summary, content, blocks, author_id, created_at FROM blog_posts_v2 WHERE id = ?"`;
+
+exports[`posts SQL SELECT_POST_ID remains unchanged 1`] = `"SELECT id FROM blog_posts_v2 WHERE id = ?"`;
+
+exports[`posts SQL SELECT_POST_IMAGES remains unchanged 1`] = `"SELECT id, image_url, sort_order FROM blog_post_images_v2 WHERE post_id = ? ORDER BY sort_order ASC, id ASC"`;
+
+exports[`posts SQL SELECT_POSTS remains unchanged 1`] = `
+"SELECT
+        bp.id,
+        bp.title,
+        bp.summary,
+        bp.content,
+        bp.blocks,
+        bp.author_id,
+        TRIM(CONCAT(COALESCE(cp.first_name, ''), ' ', COALESCE(cp.last_name, ''))) AS author_name,
+        bp.created_at
+      FROM blog_posts_v2 bp
+      LEFT JOIN customer_profiles_v2 cp ON cp.user_id = bp.author_id
+      ORDER BY bp.created_at DESC"
+`;
+
+exports[`reactions SQL INSERT_REACTION remains unchanged 1`] = `"INSERT INTO blog_post_reactions_v2 (post_id, user_id, reaction_type) VALUES (?, ?, ?)"`;
+
+exports[`reactions SQL SELECT_POST_DISLIKE_COUNT remains unchanged 1`] = `"SELECT COUNT(*) AS count FROM blog_post_reactions_v2 WHERE post_id = ? AND reaction_type = 'dislike'"`;
+
+exports[`reactions SQL SELECT_POST_LIKE_COUNT remains unchanged 1`] = `"SELECT COUNT(*) AS count FROM blog_post_reactions_v2 WHERE post_id = ? AND reaction_type = 'like'"`;
+
+exports[`reactions SQL SELECT_USER_REACTION remains unchanged 1`] = `"SELECT id, reaction_type FROM blog_post_reactions_v2 WHERE post_id = ? AND user_id = ?"`;
+
+exports[`reactions SQL UPDATE_REACTION remains unchanged 1`] = `"UPDATE blog_post_reactions_v2 SET reaction_type = ? WHERE id = ?"`;
+
+exports[`views SQL SELECT_POST_VIEW remains unchanged 1`] = `"SELECT id FROM blog_post_views_v2 WHERE post_id = ? AND user_id = ? LIMIT 1"`;
+
+exports[`views SQL UPSERT_POST_VIEW remains unchanged 1`] = `"INSERT INTO blog_post_views_v2 (post_id, user_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP"`;
