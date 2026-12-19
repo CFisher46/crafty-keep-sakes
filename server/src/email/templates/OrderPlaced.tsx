@@ -1,6 +1,7 @@
-import { Heading, Hr, Link, Text } from 'react-email';
+import { Heading, Hr, Text } from 'react-email';
 import EmailLayout from '../components/EmailLayout';
 import EmailHeader from '../components/EmailHeader';
+import EmailButton from '../components/EmailButton';
 
 export interface OrderPlacedProps {
   orderId: number;
@@ -26,7 +27,7 @@ export default function OrderPlaced({ orderId, invoiceNumber, totalDue, invoiceU
         <Text key={index}>{item.quantity} x {item.name}</Text>
       ))}
       <Text>Check the invoice for the current payment status.</Text>
-      <Link href={invoiceUrl}>View invoice</Link>
+      <EmailButton href={invoiceUrl}>View invoice</EmailButton>
     </EmailLayout>
   );
 }
