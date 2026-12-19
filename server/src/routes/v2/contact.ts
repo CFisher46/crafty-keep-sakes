@@ -2,11 +2,11 @@ import { createElement } from 'react';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { sendEmail } from '../../email/service/emailService';
+import { BUSINESS_EMAIL } from '../../email/addresses';
 import ContactEnquiry from '../../email/templates/ContactEnquiry';
 import { validateEmail } from '../../ts-common/validators';
 
 const PHONE_PATTERN = /^[0-9+(). -]+$/;
-const RECIPIENT = 'craftykeepsakesprints@gmail.com';
 
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -84,7 +84,7 @@ export function createContactRouter(): Router {
     try {
       await sendEmail({
         from: 'contact',
-        email: RECIPIENT,
+        email: BUSINESS_EMAIL,
         subject: 'New Crafty Keep-Sakes enquiry',
         template: createElement(ContactEnquiry, {
           name: cleanName,
