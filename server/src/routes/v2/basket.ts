@@ -7,6 +7,7 @@ import { notify } from '../../notifications/service';
 import { isPaymentsEnabled } from '../../payments';
 import { createPaymentForInvoice } from '../../payments/service';
 import { calculateDelivery } from '../../ts-common/delivery';
+import { sendOrderNotification } from '../../email/service/orderNotification';
 
 const router = express.Router();
 
@@ -943,6 +944,21 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
       invoiceNumber,
       totalDue: grandTotal,
     });
+
+    try {
+      await sendOrderNotification({
+        orderId,
+        invoiceId,
+        invoiceNumber,
+        totalDue: grandTotal,
+        items: items.map((item) => ({
+          name: item.product_name ?? `Product ${item.product_id}`,
+          quantity: Number(item.quantity),
+        })),
+      });
+    } catch {
+      console.error(`Order notification email failed for order ${orderId}`);
+    }
 
     let paymentUrl: string | null = null;
     let paymentError = false;
