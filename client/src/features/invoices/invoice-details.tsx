@@ -86,7 +86,7 @@ function InvoiceDetailsDialog({
   return (
     <Layer position="center" onEsc={onClose} onClickOutside={onClose} modal responsive={false} style={{ borderRadius: 0 }}>
       <Box width={{ width: isMobile ? '100vw' : '100%', max: '760px' }} background="white" style={{ maxHeight: '90vh', overflow: 'auto' }}>
-        <Box direction="row" justify="between" align="start" pad="medium" gap="medium" wrap={isMobile} border={{ side: 'bottom', color: ui.line }}>
+        <Box direction={isMobile ? 'column' : 'row'} justify="between" align="start" pad="medium" gap={isMobile ? '12px' : 'medium'} border={{ side: 'bottom', color: ui.line }} style={isMobile ? { flexShrink: 0 } : undefined}>
           <Box gap="xxsmall">
             <Text style={{ ...labelStyle, letterSpacing: '0.18em' }}>Invoice</Text>
             <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
@@ -96,7 +96,7 @@ function InvoiceDetailsDialog({
           <ActionButton label="Close" onClick={onClose} secondary fixed />
         </Box>
 
-        <Box pad="medium" gap="medium">
+        <Box as="section" aria-label="Invoice details" pad="medium" gap={isMobile ? '20px' : 'medium'} style={isMobile ? { flexShrink: 0, minWidth: 0 } : undefined}>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16 }}>
             <Meta label="Status">
               <span style={{ background: ui.sand, padding: '3px 10px', fontSize: 13, textTransform: 'capitalize' }}>
@@ -109,13 +109,17 @@ function InvoiceDetailsDialog({
 
           <Box gap="xxsmall">
             <Text style={labelStyle}>Tracking info</Text>
-            <TextInput
-              value={trackingInfo}
-              placeholder="No Tracking Available"
-              disabled={!isAdmin}
-              style={{ borderRadius: 0, fontWeight: 400 }}
-              onChange={(event) => setTrackingInfo(event.target.value)}
-            />
+            {isMobile && !isAdmin ? (
+              <Text style={{ overflowWrap: 'anywhere' }}>{trackingInfo || 'No Tracking Available'}</Text>
+            ) : (
+              <TextInput
+                value={trackingInfo}
+                placeholder="No Tracking Available"
+                disabled={!isAdmin}
+                style={{ borderRadius: 0, fontWeight: 400 }}
+                onChange={(event) => setTrackingInfo(event.target.value)}
+              />
+            )}
           </Box>
 
           {(invoice.delivery_address || billingAddress.address_line1) && (
@@ -133,9 +137,9 @@ function InvoiceDetailsDialog({
             <Box gap="xsmall">
               <Text style={labelStyle}>Items</Text>
               {isMobile ? (
-                <Box gap="small">
+                <Box gap="12px">
                   {invoice.items.map((item) => (
-                    <Box key={item.id} pad="small" gap="xsmall" border={{ color: ui.line }} style={{ overflowWrap: 'anywhere' }}>
+                    <Box key={item.id} pad="12px" gap="8px" border={{ color: ui.line }} style={{ overflowWrap: 'anywhere' }}>
                       <Text>{item.description}</Text>
                       <Text size="small">Quantity: {item.quantity} · Unit price: £{Number(item.unit_price).toFixed(2)}</Text>
                       <Text weight="bold">Total: £{Number(item.line_total).toFixed(2)}</Text>

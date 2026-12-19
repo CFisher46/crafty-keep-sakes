@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ResponsiveContext } from 'grommet';
 import InvoiceDetailsDialog from './invoice-details';
 
 // Grommet's Layer portals and leaves clones behind, so render it inline for predictable queries
@@ -34,6 +35,27 @@ const renderDialog = (onSave: jest.Mock) => {
 };
 
 describe('InvoiceDetailsDialog', () => {
+  it('keeps customer invoice content scrollable and wraps tracking information on mobile', () => {
+    render(
+      <ResponsiveContext.Provider value="small">
+        <InvoiceDetailsDialog
+          invoice={{ ...invoice, tracking_info: 'TRACKING12345678901234567890', items: [{ id: 1, description: 'Personalised keepsake', quantity: 2, unit_price: 12.75, line_total: 25.5 }] }}
+          billingAddress={address}
+          userType="customer"
+          updateMessage={null}
+          onClose={jest.fn()}
+          onSave={jest.fn()}
+        />
+      </ResponsiveContext.Provider>
+    );
+
+    expect(screen.getByRole('region', { name: 'Invoice details' })).toHaveStyle({ flexShrink: '0' });
+    expect(screen.getByText('TRACKING12345678901234567890')).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(screen.queryByPlaceholderText('No Tracking Available')).not.toBeInTheDocument();
+    expect(screen.getByText('Personalised keepsake')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pay now' })).toBeInTheDocument();
+  });
+
   it('has a single save button that is disabled until something changes', () => {
     renderDialog(jest.fn());
 

@@ -62,23 +62,24 @@ function InvoiceHistory({ orders, title = 'My Invoices', showCustomer = false, t
   };
 
   return (
-    <Box border={{ color: ui.line }} pad="medium" gap="small" background="white">
-      <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '22px', fontWeight: 400, color: ui.ink }}>
+    <Box border={{ color: ui.line }} pad="medium" gap={isMobile ? '16px' : 'small'} background="white">
+      {!isMobile && <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '22px', fontWeight: 400, color: ui.ink }}>
         {title}
-      </Text>
+      </Text>}
       {orders.length === 0 ? (
         <Text>No orders yet.</Text>
       ) : (
         <>
-          <Box direction="row" gap="small" wrap align="center">
-            <Box width="180px">
+          <Box direction={isMobile ? 'column' : 'row'} gap={isMobile ? '12px' : 'small'} wrap={!isMobile} align={isMobile ? 'stretch' : 'center'}>
+            <Box width={isMobile ? undefined : '180px'}>
               <Select
+                aria-label="Filter by order status"
                 options={['all', 'placed', 'fulfilled', 'cancelled']}
                 value={statusFilter}
                 onChange={({ option }) => setStatusFilter(String(option))}
               />
             </Box>
-            <Box flex="grow" width="220px">
+            <Box flex={isMobile ? false : 'grow'} width={isMobile ? undefined : '220px'}>
               <TextInput
                 placeholder={showCustomer ? 'Search invoice number, customer or email' : 'Search invoice number'}
                 value={invoiceSearch}
@@ -101,11 +102,11 @@ function InvoiceHistory({ orders, title = 'My Invoices', showCustomer = false, t
           </Box>
 
           {filteredOrders.length === 0 ? (
-            <Text>No invoices match the current filter.</Text>
+            <Text margin={isMobile ? { top: '16px' } : undefined}>No invoices match the current filter.</Text>
           ) : isMobile ? (
-            <Box gap="small">
+            <Box gap="16px" margin={{ top: '16px' }}>
               {filteredOrders.map((order) => (
-                <Box key={order.id} border={{ color: ui.line }} pad="small" gap="xsmall" background={order.has_changes ? HIGHLIGHT_BACKGROUND : 'white'} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Box key={order.id} border={{ color: ui.line }} pad="12px" gap="8px" background={order.has_changes ? HIGHLIGHT_BACKGROUND : 'white'} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                   <Text weight="bold">Order {order.id} · {order.invoice_number ?? 'No invoice number'}</Text>
                   {order.has_changes && <Text size="small" color={ui.accent}>Updated</Text>}
                   <Text size="small">Status: {order.order_status}</Text>
