@@ -395,7 +395,7 @@ function Basket() {
                     )}
                   </Box>
                   <Box flex gap="xxsmall" style={{ minWidth: 160 }}>
-                    <Text style={{ fontFamily: ui.serif, fontSize: '20px', color: ui.ink }}>{item.product_name}</Text>
+                    <Text style={{ fontFamily: ui.serif, fontSize: '20px', color: ui.ink, overflowWrap: 'anywhere' }}>{item.product_name}</Text>
                     <Text size="small" style={{ color: ui.muted }}>£{Number(item.price).toFixed(2)}</Text>
                     <Box alignSelf="start">
                       <button
@@ -452,6 +452,11 @@ function Basket() {
             {(hasUncommittedQuantity || quantityBusy) && (
               <Text size="small" role="status">
                 {quantityBusy ? 'Updating basket quantity...' : 'Enter a valid quantity and leave the field to update your basket.'}
+              </Text>
+            )}
+            {isMobile && !isLoggedIn && (
+              <Text size="small" style={{ color: ui.muted }}>
+                Please sign in or register before checking out.
               </Text>
             )}
             <ActionButton label="Checkout" onClick={handleCheckoutStart} disabled={totalItems === 0 || hasUncommittedQuantity || quantityBusy || deliveryFee === null} />

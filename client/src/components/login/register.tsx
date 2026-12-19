@@ -1,5 +1,5 @@
-import { Form, Box, Button, Text, TextInput } from "grommet";
-import { useEffect, useRef, useState } from "react";
+import { Form, Box, Button, ResponsiveContext, Text, TextInput } from "grommet";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ui } from "../../helpers/theme";
 import ActionButton from "../../features/landingPage/components/ActionButton";
 import { useAppDispatch } from "../../store/hooks";
@@ -23,6 +23,7 @@ const emptyForm = {
 type RegisterField = keyof typeof emptyForm;
 
 function UserRegister({ onRegistered }: UserRegisterProps) {
+  const isMobile = useContext(ResponsiveContext) === "small";
   const [formValues, setFormValues] = useState(emptyForm);
   const [touched, setTouched] = useState<Partial<Record<RegisterField, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -243,7 +244,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
           Create an account
         </Text>
 
-        <Box direction="row" gap="small" margin={{ top: "xsmall" }}>
+        <Box direction={isMobile ? "column" : "row"} gap="small" margin={{ top: "xsmall" }}>
           {field("First name", "first_name", "First name")}
           {field("Last name", "last_name", "Last name")}
         </Box>
@@ -252,7 +253,7 @@ function UserRegister({ onRegistered }: UserRegisterProps) {
         {field("Confirm password", "confirm", "Repeat password", "password")}
 
         <Box gap="xxsmall">
-          <Box direction="row" align="center" gap="xsmall">
+          <Box direction="row" align="center" gap="xsmall" wrap>
             <input
               id="register-accept-terms"
               type="checkbox"

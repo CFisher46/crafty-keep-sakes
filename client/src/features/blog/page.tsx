@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import {
   Box,
   FormField,
@@ -6,6 +6,7 @@ import {
   TextInput,
   Image,
   Layer,
+  ResponsiveContext,
 } from 'grommet';
 import { useSelector } from 'react-redux';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -108,6 +109,7 @@ function BlogTile({
   onOpen: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const image = post.images?.[0]?.image_url;
 
   return (
@@ -135,7 +137,7 @@ function BlogTile({
     >
       <div
         style={{
-          flex: featured ? '1 1 320px' : '0 0 auto',
+          flex: featured ? (isMobile ? '1 1 100%' : '1 1 320px') : '0 0 auto',
           width: featured ? undefined : '100%',
           height: featured ? undefined : '200px',
           flexShrink: 0,
@@ -165,8 +167,8 @@ function BlogTile({
       </div>
       <Box
         flex
-        style={{ flex: featured ? '1 1 320px' : '1 1 auto', width: featured ? undefined : '100%' }}
-        pad={featured ? 'large' : 'medium'}
+        style={{ flex: featured ? (isMobile ? '1 1 100%' : '1 1 320px') : '1 1 auto', width: featured ? undefined : '100%', ...(isMobile ? { minWidth: 0 } : {}) }}
+        pad={featured && !isMobile ? 'large' : 'medium'}
         gap="small"
         justify={featured ? 'center' : 'start'}
       >
@@ -326,6 +328,7 @@ const emptyPostForm = {
 };
 
 function BlogPage() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const navigate = useNavigate();
   const { id } = useParams();
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
@@ -632,7 +635,7 @@ function BlogPage() {
             </Box>
 
             {isLoggedIn ? (
-              <Box direction="row" gap="small" align="center">
+              <Box direction={isMobile ? "column" : "row"} gap="small" align={isMobile ? "stretch" : "center"}>
                 <TextInput
                   placeholder="Add a comment"
                   value={commentDrafts[selectedPost.id] || ''}
@@ -685,7 +688,7 @@ function BlogPage() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                  gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(300px, 1fr))',
                   gap: '24px',
                 }}
               >

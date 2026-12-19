@@ -1,5 +1,5 @@
-import { Component, lazy, ReactNode, Suspense, useEffect, useState } from 'react';
-import { Box, Layer, Text } from 'grommet';
+import { Component, lazy, ReactNode, Suspense, useContext, useEffect, useState } from 'react';
+import { Box, Layer, ResponsiveContext, Text } from 'grommet';
 import { ActionButton } from '../../features/landingPage/components/ActionButton';
 import { ui } from '../../helpers/theme';
 import type { Policy } from './policies';
@@ -30,6 +30,7 @@ interface PolicyModalProps {
 }
 
 function PolicyModal({ policy, onClose }: PolicyModalProps) {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [contentUrl, setContentUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const policyUrl = `${process.env.PUBLIC_URL}/policies/${encodeURIComponent(policy.fileName)}`;
@@ -82,7 +83,7 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
       style={{ borderRadius: 0 }}
     >
       <Box
-        pad="medium"
+        pad={isMobile ? 'small' : 'medium'}
         gap="small"
         background={ui.page}
         style={{ width: 'min(100vw, max(70vw, 640px))', height: '100vh', maxHeight: '100dvh', overflow: 'auto' }}

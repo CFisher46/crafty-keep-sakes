@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import ProductModal from './page';
 import { Product } from '../../../types';
+import { ResponsiveContext } from 'grommet';
 
 const product = {
   id: 1,
@@ -14,6 +15,15 @@ const product = {
 } as unknown as Product;
 
 describe('ProductModal', () => {
+  it('allows swiping product images on mobile while retaining thumbnail controls', () => {
+    render(<ResponsiveContext.Provider value="small"><ProductModal title="Tea Mug" values={product} /></ResponsiveContext.Provider>);
+    const image = screen.getByAltText('Tea Mug, image 1 of 3');
+    fireEvent.touchStart(image, { touches: [{ clientX: 200 }] });
+    fireEvent.touchEnd(image, { changedTouches: [{ clientX: 100 }] });
+    expect(screen.getByAltText('Tea Mug, image 2 of 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View image 3 of 3 for Tea Mug' }));
+    expect(screen.getByAltText('Tea Mug, image 3 of 3')).toBeInTheDocument();
+  });
   it('shows a thumbnail per image and swaps the preview when one is clicked', () => {
     render(<ProductModal title="Tea Mug" values={product} />);
 

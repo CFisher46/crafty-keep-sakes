@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Card, CardBody, Text } from 'grommet';
+import React, { useContext } from 'react';
+import { Box, Card, CardBody, ResponsiveContext, Text } from 'grommet';
 import { Product } from '../../../types';
 import { ui } from '../../../helpers/theme';
 import { getDisplayPrice } from '../../../helpers/pricingHelper';
@@ -22,6 +22,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onMouseEnter,
   onMouseLeave,
 }) => {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const parseProductImages = (images: Product['images']) => {
     if (Array.isArray(images)) return images;
     if (typeof images !== 'string' || !images.trim()) return [];
@@ -79,7 +80,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </Box>
 
         <Box gap="xxsmall">
-          <Text size="medium" truncate style={{ fontFamily: ui.serif }}>
+          <Text size="medium" truncate={!isMobile} style={{ fontFamily: ui.serif, ...(isMobile ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>
             {product.product_name}
           </Text>
 
@@ -115,7 +116,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </Box>
       </CardBody>
 
-      <Box margin={{ top: 'small' }}>
+      <Box margin={{ top: 'small' }} gap="xsmall">
+        {isMobile && <ActionButton label="View Details" secondary onClick={() => onOpenModal(product)} />}
         <ActionButton
           label="Add to Basket"
           secondary

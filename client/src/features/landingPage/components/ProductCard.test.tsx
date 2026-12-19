@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import ProductCard from './ProductCard';
 import type { Product } from '../../../types';
+import { ResponsiveContext } from 'grommet';
 
 const product: Product = {
   id: '1', product_name: 'Mug', description: 'A mug', price: 10,
@@ -14,4 +15,15 @@ it('adds one product directly from the landing page card without a quantity inpu
   expect(screen.queryByLabelText('Quantity for Mug')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Add to Basket' }));
   expect(onAddToCart).toHaveBeenCalledWith(product);
+});
+
+it('provides a keyboard-accessible details action on mobile', () => {
+  const onOpenModal = jest.fn();
+  render(
+    <ResponsiveContext.Provider value="small">
+      <ProductCard product={product} onOpenModal={onOpenModal} onAddToCart={jest.fn()} />
+    </ResponsiveContext.Provider>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
+  expect(onOpenModal).toHaveBeenCalledWith(product);
 });

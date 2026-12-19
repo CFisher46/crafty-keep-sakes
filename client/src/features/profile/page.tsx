@@ -1,6 +1,6 @@
-import { Text, Form, Box, TextInput, Button } from 'grommet';
+import { Text, Form, Box, TextInput, Button, ResponsiveContext } from 'grommet';
 import { View, Hide } from 'grommet-icons';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
   fetchUserById,
   updateUser,
@@ -46,6 +46,7 @@ const InputField = ({
     <Text style={labelStyle}>{label}</Text>
     <Box direction="row" gap="xsmall" align="center">
       <TextInput
+        aria-label={label}
         style={inputStyle}
         value={value}
         placeholder={placeholder}
@@ -84,6 +85,7 @@ const PanelTitle = ({ children }: { children: string }) => (
 );
 
 function UsersProfile() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   console.log(' Navigated to /Profile');
   const { id: userId } = useParams<{ id: string }>();
   const dispatch = useAppDispatch();
@@ -272,12 +274,12 @@ function UsersProfile() {
             Profile
           </Text>
         </Box>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 24, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(340px, 1fr))', gap: 24, alignItems: 'start' }}>
           <Box {...panelProps}>
             <PanelTitle>Your details</PanelTitle>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '1fr 1fr', gap: 16 }}>
               {detailFields.map(({ label, field, wide }) => (
-                <div key={label} style={{ gridColumn: wide ? '1 / -1' : undefined }}>
+                <div key={label} style={{ gridColumn: wide ? '1 / -1' : undefined, ...(isMobile ? { minWidth: 0 } : {}) }}>
                   <InputField
                     label={label}
                     placeholder={userData[field as keyof typeof userData] || ''}

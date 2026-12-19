@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Box, Button, Text } from 'grommet';
+import React, { useContext, useRef, useState, useEffect } from 'react';
+import { Box, Button, ResponsiveContext, Text } from 'grommet';
 import { Product } from '../../../types';
 import ProductCard from './ProductCard';
 import SectionHeading from './SectionHeading';
@@ -24,6 +24,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   onOpenModal,
   onAddToCart,
 }) => {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const carouselRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -133,11 +134,12 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
             <Button
               plain
               label="‹"
+              a11yTitle="Previous products"
               disabled={!canScrollLeft}
               onClick={() => scrollCarousel(-1)}
               style={{
-                minWidth: '36px',
-                height: '36px',
+                minWidth: isMobile ? '44px' : '36px',
+                height: isMobile ? '44px' : '36px',
                 padding: '0 10px',
                 fontSize: '18px',
                 lineHeight: '1',
@@ -150,11 +152,12 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
             <Button
               plain
               label="›"
+              a11yTitle="Next products"
               disabled={!canScrollRight}
               onClick={() => scrollCarousel(1)}
               style={{
-                minWidth: '36px',
-                height: '36px',
+                minWidth: isMobile ? '44px' : '36px',
+                height: isMobile ? '44px' : '36px',
                 padding: '0 10px',
                 fontSize: '18px',
                 lineHeight: '1',
@@ -181,7 +184,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       ) : (
         <Box
           direction="row"
-          overflow="hidden"
+          overflow={isMobile ? { horizontal: 'auto', vertical: 'hidden' } : 'hidden'}
           ref={carouselRef}
           onScroll={updateCarouselButtons}
           pad={{ vertical: 'xsmall' }}
