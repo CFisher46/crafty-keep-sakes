@@ -2,7 +2,72 @@
 
 Steps and findings for moving the API and MySQL database from the NAS to Railway.
 
-## Custom-domain cutover preparation: 15 November 2026
+## Custom-domain cutover: 19 December 2026
+
+The storefront is now available at `https://craftykeepsakes.uk`. The domain
+changes below were made in provider dashboards, not through this repository.
+This is a point-in-time record; check the dashboards and live responses before
+making further changes.
+
+### Changes made
+
+- In Vercel, the production project has `craftykeepsakes.uk` as its website.
+  `www.craftykeepsakes.uk`, `craftykeepsakestorbay.co.uk`, and
+  `www.craftykeepsakestorbay.co.uk` each redirect to it with a temporary 307.
+  The original `crafty-keep-sakes.vercel.app` address remains available.
+- The old domain's DNS was updated at its existing provider: its apex A record
+  points to Vercel and its `www` record is a CNAME to Vercel. Before the
+  change, public DNS returned `103.169.142.6` for both names.
+- In Cloudflare, DNS-only CNAME records were added for the new domain's apex
+  and `www`. Cloudflare flattens the apex CNAME. Existing nameservers and
+  unrelated API and email records were not intentionally changed.
+- In Railway's production API service, `CLIENT_URL` was changed to
+  `https://craftykeepsakes.uk`. The owner reported that `FRONTEND_URL` already
+  had that value and `VERIFICATION_FRONTEND_ORIGINS` already included it. No
+  Square webhook URL change was made.
+
+### Checked
+
+- Both old HTTPS hostnames returned a 307 to `https://craftykeepsakes.uk/`.
+  Their HTTP addresses redirected to HTTPS. The `www` new-domain hostname also
+  redirected to the apex, and HTTPS worked for all four hostnames.
+- `/Shop?ref=test` on both old hostnames redirected to the same path and query
+  on the new domain, and the new storefront returned HTTP 200.
+- The direct production API health endpoint returned 200, and a direct
+  products request with the new website origin received an appropriate
+  `Access-Control-Allow-Origin` response.
+- The owner reported successful browser checks for login/logout, products and
+  images, basket, and checkout. Contact Us was tested separately.
+- The owner reported that staging has a separate API and database and that
+  Vercel Preview is configured to use the staging API. These dashboard reports
+  have not been independently verified by inspecting preview network traffic.
+
+### Outstanding checks and risks
+
+- Registration and the verification email link were **not tested**. The Contact
+  Us test does not verify the separate account-verification flow.
+- Checkout was reported as passing, but the test payment mode, refund, invoice
+  paid status, and Square webhook delivery were not independently confirmed.
+- Automated requests to the products, reviews, and blog endpoints through the
+  Vercel site received Cloudflare 403 challenges. The owner identified Bot Fight
+  Mode in Cloudflare events, while a browser products request succeeded. Review
+  the intermittent challenge before assuming all visitors and integrations
+  can reliably reach the API; Bot Fight Mode was not changed.
+- Review customer-IP handling and rate limits across the Vercel-to-API route.
+  Also verify the staging browser request destination and sandbox payment mode.
+- The redirects are temporary 307s. Review old-site deep-link mappings before
+  choosing permanent redirects; only `/Shop` with a query string was checked.
+  DNS caches can take time to update.
+
+### Rollback
+
+Keep the previous website and its provider settings available. If a rollback is
+needed, restore the saved old-domain DNS records and Vercel redirect settings,
+and restore the previous Railway `CLIENT_URL` if payment returns must use the
+previous site. DNS and certificate changes may take time to propagate. Do not
+remove unrelated MX, TXT, API, or verification records.
+
+## Historical custom-domain cutover preparation: 15 November 2026
 
 The new website address will be `https://craftykeepsakes.uk`. The client's
 `craftykeepsakestorbay.co.uk` address will send visitors there.

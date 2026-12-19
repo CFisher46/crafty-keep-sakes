@@ -23,6 +23,7 @@ Purpose: Document new/next features and improvements to ensure the requirements 
 ## URGENT NEXT ACTIONS
 
 # CKS-2-033
+-   **19 December 2026 update:** The storefront moved to `https://craftykeepsakes.uk`; the owner reported separate staging and production services. Registration verification, payment webhook details, rate limits, and intermittent Cloudflare challenges still need review. See the [cutover record](RAILWAY_MIGRATION.md#custom-domain-cutover-19-december-2026). Earlier notes below are historical and require rechecking.
 -   [ ] P1. Move Vercel Production over to the railway connection, fully decoupled from the NAS service
     -   Agreed target: `https://api-prd.craftykeepsakes.uk`; the current Railway database is intended to become production and currently contains test data shared with preview. Isolate staging before introducing real customer data.
     -   Read-only check on 11 November 2026: Railway `/health` and `/api/v2/products` and the confirmed Vercel production URL `https://crafty-keep-sakes.vercel.app` returned HTTP 200. The Railway API returned CORS headers allowing that Vercel origin.
