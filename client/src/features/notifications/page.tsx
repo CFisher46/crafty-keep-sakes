@@ -111,7 +111,7 @@ function NotificationsPage() {
         <Text
           as="h1"
           margin="none"
-          style={{ fontFamily: ui.serif, fontSize: '32px', fontWeight: 400, color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 32px)', fontWeight: 400, color: ui.ink }}
         >
           Notifications
         </Text>

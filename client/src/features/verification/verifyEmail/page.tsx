@@ -101,7 +101,7 @@ function VerifyEmailPage() {
             <Text
               as="h1"
               margin="none"
-                style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '30px', lineHeight: 1.25, color: ui.ink }}
+                style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-page-title-size, 30px)', lineHeight: 1.25, color: ui.ink }}
             >
               {status === 'already' ? 'Your email is already verified' : 'Email verified successfully'}
             </Text>
@@ -128,7 +128,7 @@ function VerifyEmailPage() {
                 <Text
                   as="h1"
                   margin="none"
-                  style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '30px', lineHeight: 1.25, color: ui.ink }}
+                  style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-page-title-size, 30px)', lineHeight: 1.25, color: ui.ink }}
                 >
                   Verify your email address
                 </Text>

@@ -48,7 +48,7 @@ function ProductModal({
     ? product.category.split(',').map((c) => c.trim()).filter(Boolean)
     : [];
   const purchaseControls = onAddToBasket && (
-    <Box gap="small" pad={{ top: 'small' }} style={{ borderTop: `1px solid ${ui.line}` }}>
+    <Box gap={isMobile ? '12px' : 'small'} pad={{ top: 'small' }} style={{ borderTop: `1px solid ${ui.line}` }}>
       <Text size="small">Quantity</Text>
       <QuantityInput label={`Quantity for ${product.product_name}`} value={quantity} onChange={setQuantity} />
       {parseQuantity(quantity) !== null && (
@@ -79,7 +79,7 @@ function ProductModal({
           style={{ minWidth: 0 }}
           background={ui.sand}
           pad="medium"
-          gap="small"
+          gap={isMobile ? '12px' : 'small'}
         >
           {images.length > 0 ? (
             <>
@@ -146,13 +146,13 @@ function ProductModal({
           pad="medium"
           gap="small"
         >
-          <Box as="section" aria-label="Product information" gap="small">
+          <Box as="section" aria-label="Product information" gap={isMobile ? '12px' : 'small'}>
             <Text
               as="h1"
               margin="none"
               style={{
                 fontFamily: ui.serif,
-                fontSize: 'clamp(24px, 2vw, 30px)',
+                fontSize: isMobile ? '1.375rem' : 'clamp(24px, 2vw, 30px)',
                 lineHeight: 1.2,
                 color: ui.ink,
                 overflowWrap: 'anywhere',
@@ -162,7 +162,7 @@ function ProductModal({
             </Text>
             {product.on_sale ? (
               <Box direction="row" gap="small" align="baseline" wrap>
-                <Text size="large" weight="bold" color="status-critical">
+                <Text size="large" weight="bold" color="status-critical" style={isMobile ? { fontSize: '1.125rem', lineHeight: 1.4 } : undefined}>
                   £{getDisplayPrice(product.price, product.sale_percent, product.on_sale).toFixed(2)} ({product.sale_percent}% off)
                 </Text>
                 <Text size="small" color={ui.muted} style={{ textDecoration: 'line-through' }}>
@@ -170,7 +170,7 @@ function ProductModal({
                 </Text>
               </Box>
             ) : (
-              <Text size="large" color={ui.ink}>RRP: £{Number(product.price).toFixed(2)}</Text>
+              <Text size="large" color={ui.ink} style={isMobile ? { fontSize: '1.125rem', lineHeight: 1.4 } : undefined}>RRP: £{Number(product.price).toFixed(2)}</Text>
             )}
             {isMobile && purchaseControls}
             <Box style={{ borderTop: `1px solid ${ui.line}` }} margin={{ vertical: 'xsmall' }} />

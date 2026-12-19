@@ -10,7 +10,16 @@ import { Analytics } from "@vercel/analytics/react"
 import { createGlobalStyle } from "styled-components";
 
 const MobileTypography = createGlobalStyle`
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
+    :root {
+      --mobile-page-title-size: 1.75rem;
+      --mobile-section-title-size: 1.375rem;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+      font-size: 1rem;
+    }
+
     h1:not([style*="line-height"]), h2:not([style*="line-height"]) {
       line-height: 1.2;
       overflow-wrap: anywhere;

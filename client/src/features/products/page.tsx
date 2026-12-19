@@ -154,7 +154,7 @@ function Shop() {
   }, [location.search, dispatch]);
 
   return (
-    <Box gap="small">
+    <Box gap={isMobile ? '12px' : 'small'}>
       {singleProductFilter && (
         <Box pad={{ vertical: 'small', horizontal: 'xsmall' }}>
           <button
@@ -177,7 +177,7 @@ function Shop() {
           </button>
         </Box>
       )}
-      <Box gap="xsmall" pad={{ vertical: 'small', horizontal: 'xsmall' }}>
+      <Box gap={isMobile ? 'small' : 'xsmall'} pad={{ vertical: 'small', horizontal: 'xsmall' }}>
         <Text
           size="xsmall"
           weight="bold"
@@ -188,7 +188,7 @@ function Shop() {
         <Text
           as="h1"
           margin="none"
-          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '36px', color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-page-title-size, 36px)', color: ui.ink }}
         >
           Shop handcrafted keepsakes
         </Text>
@@ -258,7 +258,7 @@ function Shop() {
                 style={{
                   display: 'grid',
                   gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(200px, 1fr))',
-                  gap: isMobile ? '20px 10px' : '28px 16px',
+                  gap: isMobile ? '24px 12px' : '28px 16px',
                 }}
               >
                 {shownProducts.map((product) => {
@@ -349,7 +349,7 @@ function Shop() {
                         </ProductActions>}
                       </div>
                       <Box pad={{ top: 'small' }} gap="xxsmall">
-                        <Text style={{ fontFamily: ui.serif, overflowWrap: 'anywhere' }}>{product.product_name}</Text>
+                        <Text style={{ fontFamily: ui.serif, overflowWrap: 'anywhere', ...(isMobile ? { fontSize: '1rem', lineHeight: 1.35 } : {}) }}>{product.product_name}</Text>
                         {product.on_sale ? (
                           <Box direction="row" gap="small" align="baseline" wrap>
                             <Text size="small" style={{ textDecoration: 'line-through', color: ui.muted }}>
@@ -364,7 +364,7 @@ function Shop() {
                         )}
                       </Box>
                       {isMobile && (
-                        <Box gap="xsmall" margin={{ top: 'small' }}>
+                        <Box gap="8px" margin={{ top: 'small' }}>
                           <ActionButton label="Add to Basket" onClick={() => handleAddToCart(product)} />
                           <ActionButton label="View Details" secondary onClick={() => openModal(product)} />
                         </Box>

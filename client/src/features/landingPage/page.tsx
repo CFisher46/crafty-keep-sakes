@@ -195,11 +195,11 @@ function Home() {
       style={{ minWidth: 0 }}
     >
       {isLoggedIn ? (
-        <Box gap="small">
+        <Box gap={isMobile ? '12px' : 'small'}>
           <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
             {userType === 'admin' ? 'Admin account' : 'Your account'}
           </Text>
-          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '26px', color: ui.ink }}>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-section-title-size, 26px)', color: ui.ink }}>
             Welcome back, {userDetails ? userDetails.first_name : 'Friend'}
           </Text>
           <Text size="small" style={{ color: ui.muted }}>
@@ -216,11 +216,11 @@ function Home() {
       ) : authView !== 'none' ? (
         <AuthPanel key={authView} initialView={authView} onBack={() => setAuthView('none')} />
       ) : (
-        <Box gap="small">
+        <Box gap={isMobile ? '12px' : 'small'}>
           <Text size="xsmall" weight="bold" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: ui.accent }}>
             Member area
           </Text>
-          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '26px', color: ui.ink }}>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-section-title-size, 26px)', color: ui.ink }}>
             Sign in to your account
           </Text>
           <Text size="small" style={{ color: ui.muted }}>
@@ -249,7 +249,7 @@ function Home() {
   );
 
   return (
-    <Box pad={{ horizontal: isMobile ? 'xsmall' : 'medium', vertical: 'xsmall' }} gap="small">
+    <Box pad={{ horizontal: isMobile ? 'xsmall' : 'medium', vertical: 'xsmall' }} gap={isMobile ? '16px' : 'small'}>
       {/* Hero & Account / Profile row */}
       <Box direction="row-responsive" gap="small" align="stretch">
         <Box
@@ -261,7 +261,7 @@ function Home() {
           justify="center"
           style={{ minHeight: isMobile ? undefined : '300px' }}
         >
-          <Box gap="small" style={{ maxWidth: '560px' }}>
+          <Box gap={isMobile ? '12px' : 'small'} style={{ maxWidth: '560px' }}>
             <Text
               size="xsmall"
               weight="bold"
@@ -275,17 +275,17 @@ function Home() {
               style={{
                 fontFamily: ui.serif,
                 fontWeight: 400,
-                fontSize: 'clamp(32px, 8vw, 44px)',
+                fontSize: 'var(--mobile-page-title-size, clamp(32px, 8vw, 44px))',
                 lineHeight: 1.15,
                 color: ui.ink,
               }}
             >
               Crafted with love for your special day
             </Text>
-            <Text size="medium" style={{ color: ui.muted }}>
+            <Text size="medium" style={{ color: ui.muted, ...(isMobile ? { fontSize: '1rem', lineHeight: 1.5 } : {}) }}>
               Bespoke, artisan keepsakes made to be cherished for a lifetime.
             </Text>
-            <Box direction="row" gap="small" wrap margin={{ top: 'small' }} style={{ maxWidth: '420px' }}>
+            <Box direction="row" gap={isMobile ? '12px' : 'small'} wrap margin={{ top: 'small' }} style={{ maxWidth: '420px', ...(isMobile ? { rowGap: '12px' } : {}) }}>
               <ActionButton label="Shop Collection" onClick={() => navigate('/Shop')} />
               <ActionButton label="Read Journal" secondary onClick={() => navigate('/Blog')} />
             </Box>

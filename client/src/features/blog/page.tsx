@@ -182,7 +182,7 @@ function BlogTile({
           as="div"
           style={{
             fontFamily: ui.serif,
-            fontSize: featured ? '32px' : '22px',
+            fontSize: isMobile && featured ? '1.5rem' : featured ? '32px' : '22px',
             lineHeight: 1.25,
             color: ui.ink,
           }}
@@ -536,7 +536,7 @@ function BlogPage() {
             <ActionButton label="Back to all blogs" secondary fixed onClick={() => navigate('/Blog')} />
           </Box>
 
-          <Box background="white" pad={{ vertical: 'large', horizontal: 'large' }} gap="medium" style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}>
+          <Box background="white" pad={isMobile ? 'medium' : { vertical: 'large', horizontal: 'large' }} gap="medium" style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}>
             <Box gap="small">
               <Box direction="row" align="center" gap="xsmall" wrap>
                 <Text style={metaStyle}>
@@ -544,11 +544,11 @@ function BlogPage() {
                 </Text>
                 {isLoggedIn && selectedPost.is_new && <NewBadge />}
               </Box>
-              <Text as="div" style={{ fontFamily: ui.serif, fontSize: '38px', lineHeight: 1.2, color: ui.ink }}>
+              <Text as="div" style={{ fontFamily: ui.serif, fontSize: isMobile ? '1.75rem' : '38px', lineHeight: 1.2, color: ui.ink }}>
                 {selectedPost.title}
               </Text>
               {selectedPost.summary && (
-                <Text size="large" color={ui.muted} style={{ lineHeight: 1.5 }}>{selectedPost.summary}</Text>
+                <Text size="large" color={ui.muted} style={{ lineHeight: 1.5, ...(isMobile ? { fontSize: '1rem' } : {}) }}>{selectedPost.summary}</Text>
               )}
             </Box>
 
@@ -662,7 +662,7 @@ function BlogPage() {
         <Box gap="medium">
           <Box gap="xxsmall">
             <Text style={metaStyle}>The journal</Text>
-            <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+            <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400, color: ui.ink }}>
               {pageTitle}
             </Text>
           </Box>

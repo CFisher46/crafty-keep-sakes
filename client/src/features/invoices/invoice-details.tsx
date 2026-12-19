@@ -89,7 +89,7 @@ function InvoiceDetailsDialog({
         <Box direction="row" justify="between" align="start" pad="medium" gap="medium" wrap={isMobile} border={{ side: 'bottom', color: ui.line }}>
           <Box gap="xxsmall">
             <Text style={{ ...labelStyle, letterSpacing: '0.18em' }}>Invoice</Text>
-            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
+            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
               Invoice id: {invoice.invoice_number}
             </Text>
           </Box>

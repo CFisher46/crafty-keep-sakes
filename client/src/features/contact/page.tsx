@@ -79,8 +79,8 @@ export default function ContactPage() {
 
   return (
     <Box width={{ max: '700px' }} fill="horizontal" alignSelf="center" pad={{ vertical: 'large', horizontal: 'medium' }} gap="medium">
-      <Text as="h1" margin="none" style={{ fontFamily: ui.serif, color: ui.ink, fontSize: '36px', fontWeight: 400 }}>Contact us</Text>
-      <Text style={{ color: ui.muted }}>Tell us about your enquiry. Please provide an email address or telephone number so we can contact you.</Text>
+      <Text as="h1" margin="none" style={{ fontFamily: ui.serif, color: ui.ink, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400 }}>Contact us</Text>
+      <Text style={{ color: ui.muted, ...(isMobile ? { fontSize: '1rem', lineHeight: 1.5 } : {}) }}>Tell us about your enquiry. Please provide an email address or telephone number so we can contact you.</Text>
       {success && <Text role="status">Your enquiry has been sent. Thank you for getting in touch.</Text>}
       {error && <Text role="alert" color="status-critical">{error}</Text>}
       <Box background="white" border={{ color: ui.line }} pad="medium">

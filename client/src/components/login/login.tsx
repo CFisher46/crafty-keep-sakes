@@ -1,5 +1,5 @@
-import { Button, Form, Box, Text, TextInput } from "grommet";
-import { useEffect, useState } from "react";
+import { Button, Form, Box, ResponsiveContext, Text, TextInput } from "grommet";
+import { useContext, useEffect, useState } from "react";
 import { loginSuccess } from "../../store/auth/authSlice";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ui } from "../../helpers/theme";
@@ -10,6 +10,7 @@ import { addBasketItem } from "../../store/basket/basketThunks";
 import { resendVerificationEmail } from "../../store/verification/verificationThunks";
 
 function UserLogin() {
+  const isMobile = useContext(ResponsiveContext) === "small";
   const [formValues, setFormValues] = useState({ email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState("");
@@ -111,7 +112,7 @@ function UserLogin() {
       onChange={(nextValue) => setFormValues(nextValue)}
       onSubmit={handleSubmit}
     >
-      <Box gap="small">
+      <Box gap={isMobile ? "12px" : "small"}>
         <Text
           size="xsmall"
           weight="bold"
@@ -122,7 +123,7 @@ function UserLogin() {
         <Text
           as="h2"
           margin="none"
-          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "26px", color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: "var(--mobile-section-title-size, 26px)", color: ui.ink }}
         >
           Sign in to your account
         </Text>

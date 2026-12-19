@@ -92,7 +92,7 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
           <Text size="xsmall" style={{ color: ui.muted, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
             Crafty Keepsakes · Policies
           </Text>
-          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
             {policy.title}
           </Text>
         </Box>

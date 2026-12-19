@@ -257,7 +257,7 @@ function Basket() {
           style={{ borderRadius: 0 }}
         >
           <Box pad="medium" gap="small" background="white" style={{ width: 'min(100vw, 560px)', maxHeight: '90dvh', overflowY: 'auto' }}>
-            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
+            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
               Delivery address
             </Text>
             <Text size="small" style={{ color: ui.muted }}>
@@ -346,7 +346,7 @@ function Basket() {
         <Text size="small" style={{ letterSpacing: '0.18em', textTransform: 'uppercase', color: ui.muted }}>
           Your order
         </Text>
-        <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+        <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400, color: ui.ink }}>
           Shopping Basket
         </Text>
       </Box>
@@ -395,7 +395,7 @@ function Basket() {
                     )}
                   </Box>
                   <Box flex gap="xxsmall" style={{ minWidth: 160 }}>
-                    <Text style={{ fontFamily: ui.serif, fontSize: '20px', color: ui.ink, overflowWrap: 'anywhere' }}>{item.product_name}</Text>
+                    <Text style={{ fontFamily: ui.serif, fontSize: isMobile ? '1rem' : '20px', lineHeight: isMobile ? 1.35 : undefined, color: ui.ink, overflowWrap: 'anywhere' }}>{item.product_name}</Text>
                     <Text size="small" style={{ color: ui.muted }}>£{Number(item.price).toFixed(2)}</Text>
                     <Box alignSelf="start">
                       <button
@@ -440,7 +440,7 @@ function Basket() {
             <Text>Subtotal: £{totalPrice.toFixed(2)}</Text>
             <Text>Delivery: {deliveryFee === null ? 'Unavailable' : `£${deliveryFee.toFixed(2)}`}</Text>
             <Box border={{ side: 'top', color: ui.line }} pad={{ top: 'medium' }}>
-              <Text weight="bold" size="large" style={{ color: ui.ink }}>
+              <Text weight="bold" size="large" style={{ color: ui.ink, ...(isMobile ? { fontSize: '1.125rem', lineHeight: 1.4 } : {}) }}>
                 {deliveryFee === null ? 'Total Price: Unavailable' : `Total Price: £${(totalPrice + deliveryFee).toFixed(2)}`}
               </Text>
             </Box>
