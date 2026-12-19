@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
 jest.mock('../../ts-common/auth-account');
+jest.mock('../../email/service/emailService', () => ({ sendEmail: jest.fn() }));
 
 const mockConnection = {
   beginTransaction: jest.fn(),
@@ -20,8 +21,10 @@ jest.mock('../../ts-common/database', () => ({
 
 import app from '../../app';
 import { db } from '../../ts-common/database';
+import { sendEmail } from '../../email/service/emailService';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-dev-secret';
+const mockSendEmail = sendEmail as jest.Mock;
 
 const authCookie = (id: string | number, role: string) => {
   const token = jwt.sign({ id, type: role, token_version: 0 }, JWT_SECRET, {
@@ -42,6 +45,7 @@ describe('v2 basket routes', () => {
     mockConnection.query.mockReset();
     (db.query as jest.Mock).mockReset();
     (db.query as jest.Mock).mockResolvedValue([[]]);
+    mockSendEmail.mockReset().mockResolvedValue({ id: 'email-1' });
   });
 
   it('returns 401 for a basket request without auth', async () => {
@@ -232,6 +236,25 @@ describe('v2 basket routes', () => {
 
     expect(mockConnection.beginTransaction).toHaveBeenCalledTimes(1);
     expect(mockConnection.commit).toHaveBeenCalledTimes(1);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    expect(mockConnection.commit.mock.invocationCallOrder[0]).toBeLessThan(mockSendEmail.mock.invocationCallOrder[0]);
+    expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      from: 'contact',
+      email: 'craftykeepsakesprints@gmail.com',
+      subject: 'New Crafty Keepsakes order #40',
+      text: expect.stringContaining('2 x Tea Set'),
+    }));
+    const email = mockSendEmail.mock.calls[0][0];
+    expect(email.text).toContain(response.body.invoice_number);
+    expect(email.text).toContain('Total: £45.00');
+    expect(email.text).toContain('/Reporting/invoices?invoice=90');
+    expect(email.text).toContain('Check the invoice for the current payment status.');
+    expect(email.template.props).toMatchObject({
+      orderId: 40,
+      invoiceNumber: response.body.invoice_number,
+      totalDue: '£45.00',
+      items: [{ name: 'Tea Set', quantity: 2 }],
+    });
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('FROM basket_items_v2'))).toBe(true);
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO orders_v2'))).toBe(true);
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('SHOW COLUMNS FROM invoices_v2'))).toBe(true);
@@ -291,7 +314,37 @@ describe('v2 basket routes', () => {
     });
     expect(mockConnection.rollback).toHaveBeenCalledTimes(1);
     expect(mockConnection.commit).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO orders_v2'))).toBe(false);
+  });
+
+  it('does not send an order email if the transaction fails to commit', async () => {
+    mockConnection.commit.mockRejectedValueOnce(new Error('Commit failed'));
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      mockConnection.query
+        .mockResolvedValueOnce([[{ id: 12 }]])
+        .mockResolvedValueOnce([[{ id: 9, basket_id: 12, product_id: 25, quantity: 1, unit_price_snapshot: '12.50', delivery_tier: 'medium' }]])
+        .mockResolvedValueOnce([[{ Field: 'billing_address_line1' }, { Field: 'billing_address_line2' }, { Field: 'billing_address_line3' }, { Field: 'billing_town' }, { Field: 'billing_county' }, { Field: 'billing_postcode' }]])
+        .mockResolvedValueOnce([{ insertId: 40 }])
+        .mockResolvedValueOnce([{ affectedRows: 1 }])
+        .mockResolvedValueOnce([{ insertId: 90 }])
+        .mockResolvedValueOnce([{ affectedRows: 1 }])
+        .mockResolvedValueOnce([{ affectedRows: 1 }])
+        .mockResolvedValueOnce([{ affectedRows: 1 }])
+        .mockResolvedValueOnce([{ insertId: 999 }]);
+
+      const response = await request(app)
+        .post('/api/v2/basket/checkout')
+        .set('Cookie', authCookie(7, 'customer'))
+        .send({ expected_delivery_fee: 6, delivery_address: { address_line1: '1 Test Street', town: 'Bristol', postcode: 'BS1 1AA' } });
+
+      expect(response.status).toBe(500);
+      expect(mockConnection.rollback).toHaveBeenCalledTimes(1);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it.each([
@@ -329,10 +382,15 @@ describe('v2 basket routes', () => {
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO orders_v2'))).toBe(false);
   });
 
-  it.each([false, true])('notifies admins when payment link creation fails: %s', async (paymentLinkFails) => {
+  it.each([
+    [false, false],
+    [true, false],
+    [false, true],
+  ])('notifies admins when payment link fails: %s and email fails: %s', async (paymentLinkFails, emailFails) => {
     process.env.PAYMENTS_PROVIDER = 'mock';
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
+      if (emailFails) mockSendEmail.mockRejectedValueOnce(new Error('Email provider unavailable'));
       mockConnection.query
         .mockResolvedValueOnce([[]])
         .mockResolvedValueOnce([{ insertId: 12 }])
@@ -363,6 +421,13 @@ describe('v2 basket routes', () => {
 
       expect(response.status).toBe(201);
       expect(response.body.payment_error).toBe(paymentLinkFails);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      expect(mockConnection.commit.mock.invocationCallOrder[0]).toBeLessThan(mockSendEmail.mock.invocationCallOrder[0]);
+      expect(mockSendEmail.mock.invocationCallOrder[0]).toBeLessThan(paymentInsert.mock.invocationCallOrder[2]);
+      if (emailFails) {
+        expect(errorSpy).toHaveBeenCalledWith('Order notification email failed for order 40');
+        expect(mockConnection.rollback).not.toHaveBeenCalled();
+      }
       if (paymentLinkFails) {
         expect(response.body.payment_url).toBeNull();
         expect(errorSpy).toHaveBeenCalledWith('Create Payment Link Error:', expect.any(Error));
@@ -496,6 +561,7 @@ describe('v2 basket routes', () => {
       });
 
     expect(response.status).toBe(201);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('SHOW COLUMNS FROM invoices_v2'))).toBe(true);
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('ALTER TABLE invoices_v2'))).toBe(true);
     expect(mockConnection.query.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO invoices_v2'))).toBe(true);
