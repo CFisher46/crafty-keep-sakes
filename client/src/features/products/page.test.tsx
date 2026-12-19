@@ -5,6 +5,7 @@ import Shop from './page';
 import productsReducer from '../../store/products/productsSlice';
 import basketReducer from '../../store/basket/basketSlice';
 import authReducer from '../../store/auth/authSlice';
+import { ResponsiveContext } from 'grommet';
 
 jest.mock(
   'react-router-dom',
@@ -57,6 +58,26 @@ describe('Shop (products page)', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('makes product actions visible without hover on small screens', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [sampleProduct] }),
+    }) as unknown as typeof fetch;
+    const store = buildStore({
+      products: emptyProductsState,
+      auth: { isLoggedIn: false, user: null },
+    });
+    render(
+      <Provider store={store}>
+        <ResponsiveContext.Provider value="small"><Shop /></ResponsiveContext.Provider>
+      </Provider>
+    );
+    const action = await screen.findByRole('button', { name: 'Add to Basket' });
+    expect(action).toBeVisible();
+    fireEvent.click(action);
+    expect(store.getState().basket.totalItems).toBe(1);
   });
 
   it('shows a loading indicator while the initial fetch is in flight', () => {

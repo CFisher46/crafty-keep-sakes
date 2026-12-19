@@ -3,6 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test-utils/renderWithProviders';
 import Register from './register';
 
+jest.mock('../policies/policy-viewer', () => ({
+  __esModule: true,
+  default: ({ contentUrl, title }: { contentUrl: string; title: string }) => (
+    <div role="region" aria-label={`${title} PDF`} data-url={contentUrl} />
+  ),
+}));
+
 let mockUseRealPolicyModal = false;
 jest.mock('../policies/policy-modal', () => ({
   __esModule: true,
@@ -131,7 +138,7 @@ describe('UserRegister email verification', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Terms & Conditions' }));
 
-    expect(await screen.findByTitle('Terms & Conditions PDF')).toHaveAttribute('src', 'blob:terms');
+    expect(await screen.findByRole('region', { name: 'Terms & Conditions PDF' })).toHaveAttribute('data-url', 'blob:terms');
     expect(screen.getByRole('dialog', { name: 'Terms & Conditions' })).toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/policies\/Terms%20and%20Conditions%20of%20Sale\.pdf$/),

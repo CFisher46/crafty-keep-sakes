@@ -1,7 +1,7 @@
-import { Box, RangeInput, Select, SelectMultiple, Text, TextInput } from "grommet";
+import { Box, RangeInput, Select, SelectMultiple, Text, TextInput, ResponsiveContext } from "grommet";
 import { ui } from "../../helpers/theme";
 import ActionButton from "../../features/landingPage/components/ActionButton";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
     fetchAllProducts,
     fetchFilteredProducts
@@ -17,6 +17,7 @@ import {
 const onSaleOptions = ["Any", "On Sale", "Not On Sale"];
 
 function ShopFilterBar() {
+    const isMobile = useContext(ResponsiveContext) === "small";
     const dispatch = useAppDispatch();
     const products = useAppSelector(selectAllProducts);
     const catalogPriceMin = useAppSelector(selectCatalogPriceMin);
@@ -112,7 +113,7 @@ function ShopFilterBar() {
             gap="small"
         >
             <Box direction="row" gap="small" wrap align="center">
-                <Box flex>
+                <Box flex={isMobile ? false : true} basis={isMobile ? "100%" : undefined}>
                     <TextInput
                         placeholder="Search for a product"
                         value={searchTerm}
@@ -139,7 +140,7 @@ function ShopFilterBar() {
                     gap="small"
                     wrap
                 >
-                    <Box width="medium">
+                    <Box width={isMobile ? "100%" : "medium"}>
                         <SelectMultiple
                             placeholder="Category"
                             options={categories}
@@ -148,7 +149,7 @@ function ShopFilterBar() {
                         />
                     </Box>
 
-                    <Box width="medium" gap="xsmall">
+                    <Box width={isMobile ? "100%" : "medium"} gap="xsmall">
                         <Text size="small">Min Price: £{boundedPriceMin}</Text>
                         <RangeInput
                             key={`min-${domainMin}-${boundedPriceMax}`}
@@ -175,7 +176,7 @@ function ShopFilterBar() {
                         />
                     </Box>
 
-                    <Box width="small">
+                    <Box width={isMobile ? "100%" : "small"}>
                         <Select
                             placeholder="On Sale"
                             options={onSaleOptions}
