@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Card, Text } from 'grommet';
+import React, { useContext, useState } from 'react';
+import { Box, Card, ResponsiveContext, Text } from 'grommet';
 import { useNavigate } from 'react-router-dom';
 import { ui } from '../../../helpers/theme';
 import SectionHeading from './SectionHeading';
@@ -32,6 +32,7 @@ export const BlogSummarySection: React.FC<BlogSummarySectionProps> = ({
   isLoggedIn,
 }) => {
   const navigate = useNavigate();
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [hoveredId, setHoveredId] = useState<number | null>(null);
 
   return (
@@ -89,7 +90,7 @@ export const BlogSummarySection: React.FC<BlogSummarySectionProps> = ({
               )}
               <Box gap="xsmall">
                 <Box direction="row" align="center" gap="xsmall" wrap>
-                  <Text size="xlarge" style={{ fontFamily: ui.serif }}>
+                  <Text size="xlarge" style={{ fontFamily: ui.serif, ...(isMobile ? { fontSize: '1.25rem', lineHeight: 1.3, overflowWrap: 'anywhere' } : {}) }}>
                     {newestBlog.title}
                   </Text>
                   {isLoggedIn && newestBlog.is_new && (

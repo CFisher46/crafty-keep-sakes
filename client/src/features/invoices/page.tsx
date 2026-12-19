@@ -20,7 +20,7 @@ export default function MyInvoicesPage() {
         <Text style={{ fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: ui.muted }}>
           Account
         </Text>
-        <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+        <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400, color: ui.ink }}>
           My invoices
         </Text>
       </Box>

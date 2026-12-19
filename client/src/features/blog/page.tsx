@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import {
   Box,
   FormField,
@@ -6,6 +6,7 @@ import {
   TextInput,
   Image,
   Layer,
+  ResponsiveContext,
 } from 'grommet';
 import { useSelector } from 'react-redux';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -108,6 +109,7 @@ function BlogTile({
   onOpen: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const image = post.images?.[0]?.image_url;
 
   return (
@@ -135,7 +137,7 @@ function BlogTile({
     >
       <div
         style={{
-          flex: featured ? '1 1 320px' : '0 0 auto',
+          flex: featured ? (isMobile ? '1 1 100%' : '1 1 320px') : '0 0 auto',
           width: featured ? undefined : '100%',
           height: featured ? undefined : '200px',
           flexShrink: 0,
@@ -165,8 +167,8 @@ function BlogTile({
       </div>
       <Box
         flex
-        style={{ flex: featured ? '1 1 320px' : '1 1 auto', width: featured ? undefined : '100%' }}
-        pad={featured ? 'large' : 'medium'}
+        style={{ flex: featured ? (isMobile ? '1 1 100%' : '1 1 320px') : '1 1 auto', width: featured ? undefined : '100%', ...(isMobile ? { minWidth: 0 } : {}) }}
+        pad={featured && !isMobile ? 'large' : 'medium'}
         gap="small"
         justify={featured ? 'center' : 'start'}
       >
@@ -180,7 +182,7 @@ function BlogTile({
           as="div"
           style={{
             fontFamily: ui.serif,
-            fontSize: featured ? '32px' : '22px',
+            fontSize: isMobile && featured ? '1.5rem' : featured ? '32px' : '22px',
             lineHeight: 1.25,
             color: ui.ink,
           }}
@@ -326,6 +328,7 @@ const emptyPostForm = {
 };
 
 function BlogPage() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const navigate = useNavigate();
   const { id } = useParams();
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
@@ -533,7 +536,7 @@ function BlogPage() {
             <ActionButton label="Back to all blogs" secondary fixed onClick={() => navigate('/Blog')} />
           </Box>
 
-          <Box background="white" pad={{ vertical: 'large', horizontal: 'large' }} gap="medium" style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}>
+          <Box background="white" pad={isMobile ? 'medium' : { vertical: 'large', horizontal: 'large' }} gap="medium" style={{ border: `1px solid ${ui.line}`, borderRadius: '2px' }}>
             <Box gap="small">
               <Box direction="row" align="center" gap="xsmall" wrap>
                 <Text style={metaStyle}>
@@ -541,11 +544,11 @@ function BlogPage() {
                 </Text>
                 {isLoggedIn && selectedPost.is_new && <NewBadge />}
               </Box>
-              <Text as="div" style={{ fontFamily: ui.serif, fontSize: '38px', lineHeight: 1.2, color: ui.ink }}>
+              <Text as="div" style={{ fontFamily: ui.serif, fontSize: isMobile ? '1.75rem' : '38px', lineHeight: 1.2, color: ui.ink }}>
                 {selectedPost.title}
               </Text>
               {selectedPost.summary && (
-                <Text size="large" color={ui.muted} style={{ lineHeight: 1.5 }}>{selectedPost.summary}</Text>
+                <Text size="large" color={ui.muted} style={{ lineHeight: 1.5, ...(isMobile ? { fontSize: '1rem' } : {}) }}>{selectedPost.summary}</Text>
               )}
             </Box>
 
@@ -632,7 +635,7 @@ function BlogPage() {
             </Box>
 
             {isLoggedIn ? (
-              <Box direction="row" gap="small" align="center">
+              <Box direction={isMobile ? "column" : "row"} gap="small" align={isMobile ? "stretch" : "center"}>
                 <TextInput
                   placeholder="Add a comment"
                   value={commentDrafts[selectedPost.id] || ''}
@@ -659,7 +662,7 @@ function BlogPage() {
         <Box gap="medium">
           <Box gap="xxsmall">
             <Text style={metaStyle}>The journal</Text>
-            <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
+            <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-page-title-size, 36px)', fontWeight: 400, color: ui.ink }}>
               {pageTitle}
             </Text>
           </Box>
@@ -685,7 +688,7 @@ function BlogPage() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                  gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(300px, 1fr))',
                   gap: '24px',
                 }}
               >

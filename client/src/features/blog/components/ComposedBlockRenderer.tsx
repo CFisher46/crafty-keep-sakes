@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { ResponsiveContext } from 'grommet';
 import { ContentBlock, ImageBlock, ParagraphBlock } from '../types';
 import { BlockRenderer } from './BlockRenderer';
 
@@ -16,6 +17,7 @@ interface ContentBlockComposition {
 }
 
 export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [] }) => {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const processed = new Set<string>();
 
   return (
@@ -41,18 +43,20 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
             return (
               <div
                 key={imageBlock.id}
+                role="group"
+                aria-label="Illustration and related text"
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '1fr 1fr',
                   gap: '24px',
                   alignItems: 'flex-start',
                   marginBottom: '24px',
                 }}
               >
-                <div style={{ order: imageBlock.layout === 'right' ? 2 : 1 }}>
+                <div style={{ order: !isMobile && imageBlock.layout === 'right' ? 2 : 1, ...(isMobile ? { minWidth: 0 } : {}) }}>
                   <BlockRenderer block={imageBlock} images={images} products={products} />
                 </div>
-                <div style={{ order: imageBlock.layout === 'right' ? 1 : 2 }}>
+                <div style={{ order: !isMobile && imageBlock.layout === 'right' ? 1 : 2, ...(isMobile ? { minWidth: 0 } : {}) }}>
                   {linkedParagraphs.map((para) => (
                     <div key={para.id} style={{ marginBottom: '16px' }}>
                       <BlockRenderer block={{ ...para, layout: 'block' }} images={images} products={products} />

@@ -1,8 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Box, Layer, Text } from 'grommet';
+import { Component, lazy, ReactNode, Suspense, useContext, useEffect, useState } from 'react';
+import { Box, Layer, ResponsiveContext, Text } from 'grommet';
 import { ActionButton } from '../../features/landingPage/components/ActionButton';
 import { ui } from '../../helpers/theme';
 import type { Policy } from './policies';
+
+const PolicyViewer = lazy(() => import('./policy-viewer'));
+
+class ViewerErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Unable to load policy viewer:', error);
+  }
+
+  render() {
+    return this.state.failed
+      ? <Text role="alert" color="status-critical" margin="small">Unable to display this policy. Use the link below to open the original PDF.</Text>
+      : this.props.children;
+  }
+}
 
 interface PolicyModalProps {
   policy: Policy;
@@ -10,6 +30,7 @@ interface PolicyModalProps {
 }
 
 function PolicyModal({ policy, onClose }: PolicyModalProps) {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [contentUrl, setContentUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const policyUrl = `${process.env.PUBLIC_URL}/policies/${encodeURIComponent(policy.fileName)}`;
@@ -62,7 +83,7 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
       style={{ borderRadius: 0 }}
     >
       <Box
-        pad="medium"
+        pad={isMobile ? 'small' : 'medium'}
         gap="small"
         background={ui.page}
         style={{ width: 'min(100vw, max(70vw, 640px))', height: '100vh', maxHeight: '100dvh', overflow: 'auto' }}
@@ -71,7 +92,7 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
           <Text size="xsmall" style={{ color: ui.muted, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
             Crafty Keepsakes · Policies
           </Text>
-          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
+          <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
             {policy.title}
           </Text>
         </Box>
@@ -83,7 +104,11 @@ function PolicyModal({ policy, onClose }: PolicyModalProps) {
           ) : contentUrl === null ? (
             <Text role="status" margin="small" style={{ color: ui.muted }}>Loading policy...</Text>
           ) : (
-            <iframe title={`${policy.title} PDF`} src={contentUrl} style={{ border: 0, width: '100%', height: '100%', minHeight: 0 }} />
+            <ViewerErrorBoundary key={contentUrl}>
+              <Suspense fallback={<Text role="status" margin="small">Loading policy viewer...</Text>}>
+                <PolicyViewer contentUrl={contentUrl} title={policy.title} />
+              </Suspense>
+            </ViewerErrorBoundary>
           )}
         </Box>
         <Text size="small" style={{ color: ui.muted, flexShrink: 0 }}>

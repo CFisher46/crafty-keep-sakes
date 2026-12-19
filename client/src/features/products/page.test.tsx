@@ -5,11 +5,13 @@ import Shop from './page';
 import productsReducer from '../../store/products/productsSlice';
 import basketReducer from '../../store/basket/basketSlice';
 import authReducer from '../../store/auth/authSlice';
+import { ResponsiveContext } from 'grommet';
 
 jest.mock(
   'react-router-dom',
   () => ({
     useLocation: () => ({ search: '' }),
+    useNavigate: () => jest.fn(),
   }),
   { virtual: true }
 );
@@ -57,6 +59,51 @@ describe('Shop (products page)', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('makes product actions visible without hover on small screens', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [sampleProduct] }),
+    }) as unknown as typeof fetch;
+    const store = buildStore({
+      products: emptyProductsState,
+      auth: { isLoggedIn: false, user: null },
+    });
+
+    render(
+      <Provider store={store}>
+        <ResponsiveContext.Provider value="small"><Shop /></ResponsiveContext.Provider>
+      </Provider>
+    );
+    const action = await screen.findByRole('button', { name: 'Add to Basket' });
+    expect(action).toBeVisible();
+    fireEvent.click(action);
+    expect(store.getState().basket.totalItems).toBe(1);
+  });
+
+  it('keeps mobile filter actions in the expanded panel and applies a search', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [sampleProduct] }),
+    }) as unknown as typeof fetch;
+    render(
+      <Provider store={buildStore()}>
+        <ResponsiveContext.Provider value="small"><Shop /></ResponsiveContext.Provider>
+      </Provider>
+    );
+    await screen.findByText('Tea Mug');
+    expect(screen.queryByRole('button', { name: 'Apply Filters' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Show Filters' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.change(screen.getByLabelText('Search for a product'), { target: { value: 'Tea Mug' } });
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide Filters' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('product_name=Tea+Mug'), expect.anything()
+    ));
+    expect(screen.queryByRole('button', { name: 'Apply Filters' })).not.toBeInTheDocument();
   });
 
   it('shows a loading indicator while the initial fetch is in flight', () => {

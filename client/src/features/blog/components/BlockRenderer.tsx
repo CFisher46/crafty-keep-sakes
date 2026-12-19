@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Image, Text } from 'grommet';
+import React, { useContext } from 'react';
+import { Box, Image, ResponsiveContext, Text } from 'grommet';
 import { ContentBlock, ParagraphBlock, ImageBlock, QuoteBlock, GalleryBlock, ProductBlock } from '../types';
 import { ui } from '../../../helpers/theme';
 import {
@@ -24,6 +24,7 @@ interface BlockRendererProps {
 }
 
 export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, products = [] }) => {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   if (block.type === 'paragraph') {
     const paraBlock = block as ParagraphBlock;
     const layout = paraBlock.layout || 'block';
@@ -64,9 +65,10 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
         <div style={{ display: 'flow-root', marginTop: '0', marginBottom: '16px' }}>
           <div
             style={{
-              float: imageBlock.layout as 'left' | 'right',
-              marginRight: imageBlock.layout === 'left' ? '16px' : '0',
-              marginLeft: imageBlock.layout === 'right' ? '16px' : '0',
+              float: isMobile ? 'none' : imageBlock.layout as 'left' | 'right',
+              marginRight: !isMobile && imageBlock.layout === 'left' ? '16px' : '0',
+              marginLeft: !isMobile && imageBlock.layout === 'right' ? '16px' : '0',
+              ...(isMobile ? { maxWidth: '100%' } : {}),
             }}
           >
             <Image
@@ -74,6 +76,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
               alt={image.alt}
               style={{
                 width: sizeConfig.width,
+                ...(isMobile ? { maxWidth: '100%' } : {}),
                 height: 'auto',
                 borderRadius: '4px',
                 display: 'block',
@@ -107,6 +110,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
           alt={image.alt}
           style={{
             width: isFullWidth ? '100%' : sizeConfig.width,
+            ...(isMobile ? { maxWidth: '100%' } : {}),
             height: 'auto',
             borderRadius: '4px',
             display: 'block',

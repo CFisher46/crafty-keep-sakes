@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Box, Text } from 'grommet';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { Box, ResponsiveContext, Text } from 'grommet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ui } from '../../helpers/theme';
 import ActionButton from '../landingPage/components/ActionButton';
@@ -11,6 +11,7 @@ const MAX_POLLS = 5;
 // The vendor's confirmation reaches us by webhook, which can land a moment after the redirect back,
 // so keep checking briefly while the invoice is still unpaid.
 export default function PaymentResultPage() {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const invoiceId = params.get('invoice');
@@ -92,7 +93,7 @@ export default function PaymentResultPage() {
 
   return (
     <Box align="center" pad="medium">
-      <Box width="medium" border={{ color: ui.line }} background="white" pad="large" gap="medium">
+      <Box width={isMobile ? '100%' : 'medium'} border={{ color: ui.line }} background="white" pad={isMobile ? 'medium' : 'large'} gap="medium">
         <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '28px', fontWeight: 400, color: ui.ink }}>
           {title}
         </Text>

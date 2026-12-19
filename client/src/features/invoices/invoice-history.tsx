@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Box, Select, Text, TextInput } from 'grommet';
+import { useContext, useMemo, useState } from 'react';
+import { Box, ResponsiveContext, Select, Text, TextInput } from 'grommet';
 import { ui } from '../../helpers/theme';
 import { ActionButton } from '../landingPage/components/ActionButton';
 import type { InvoiceOrder } from '../../types';
@@ -32,6 +32,7 @@ const headingStyle: React.CSSProperties = {
 };
 
 function InvoiceHistory({ orders, title = 'My Invoices', showCustomer = false, tableMaxHeight = '320px', onOpenInvoice }: InvoiceHistoryProps) {
+  const isMobile = useContext(ResponsiveContext) === 'small' && !showCustomer;
   const [statusFilter, setStatusFilter] = useState('all');
   const [invoiceSearch, setInvoiceSearch] = useState('');
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
@@ -61,46 +62,61 @@ function InvoiceHistory({ orders, title = 'My Invoices', showCustomer = false, t
   };
 
   return (
-    <Box border={{ color: ui.line }} pad="medium" gap="small" background="white">
-      <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '22px', fontWeight: 400, color: ui.ink }}>
+    <Box border={{ color: ui.line }} pad="medium" gap={isMobile ? '16px' : 'small'} background="white">
+      {!isMobile && <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '22px', fontWeight: 400, color: ui.ink }}>
         {title}
-      </Text>
+      </Text>}
       {orders.length === 0 ? (
         <Text>No orders yet.</Text>
       ) : (
         <>
-          <Box direction="row" gap="small" wrap align="center">
-            <Box width="180px">
+          <Box direction={isMobile ? 'column' : 'row'} gap={isMobile ? '12px' : 'small'} wrap={!isMobile} align={isMobile ? 'stretch' : 'center'}>
+            <Box width={isMobile ? undefined : '180px'}>
               <Select
+                aria-label="Filter by order status"
                 options={['all', 'placed', 'fulfilled', 'cancelled']}
                 value={statusFilter}
                 onChange={({ option }) => setStatusFilter(String(option))}
               />
             </Box>
-            <Box flex="grow" width="220px">
+            <Box flex={isMobile ? false : 'grow'} width={isMobile ? undefined : '220px'}>
               <TextInput
                 placeholder={showCustomer ? 'Search invoice number, customer or email' : 'Search invoice number'}
                 value={invoiceSearch}
                 onChange={(event) => setInvoiceSearch(event.target.value)}
               />
             </Box>
-            <ActionButton
+            {!isMobile && <ActionButton
               label="Open Selected Invoice"
               disabled={selectedOrderId === null}
               onClick={openSelectedInvoice}
               fixed
-            />
-            <ActionButton
+            />}
+            {!isMobile && <ActionButton
               label="Clear Selection"
               secondary
               disabled={selectedOrderId === null}
               onClick={() => setSelectedOrderId(null)}
               fixed
-            />
+            />}
           </Box>
 
           {filteredOrders.length === 0 ? (
-            <Text>No invoices match the current filter.</Text>
+            <Text margin={isMobile ? { top: '16px' } : undefined}>No invoices match the current filter.</Text>
+          ) : isMobile ? (
+            <Box gap="16px" margin={{ top: '16px' }}>
+              {filteredOrders.map((order) => (
+                <Box key={order.id} border={{ color: ui.line }} pad="12px" gap="8px" background={order.has_changes ? HIGHLIGHT_BACKGROUND : 'white'} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <Text weight="bold">Order {order.id} · {order.invoice_number ?? 'No invoice number'}</Text>
+                  {order.has_changes && <Text size="small" color={ui.accent}>Updated</Text>}
+                  <Text size="small">Status: {order.order_status}</Text>
+                  <Text size="small">Tracking: {order.tracking_info || '—'}</Text>
+                  <Text size="small">Total: £{Number(order.grand_total).toFixed(2)}</Text>
+                  <Text size="small">Date: {new Date(order.placed_at).toLocaleDateString()}</Text>
+                  <ActionButton label={`View invoice ${order.invoice_number ?? order.id}`} secondary onClick={() => onOpenInvoice(String(order.invoice_id ?? order.id))} />
+                </Box>
+              ))}
+            </Box>
           ) : (
             <Box border={{ color: ui.line }} overflow="auto" style={{ maxHeight: tableMaxHeight }}>
               <table

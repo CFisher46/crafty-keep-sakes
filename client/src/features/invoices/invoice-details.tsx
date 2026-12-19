@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Box, Layer, Select, Text, TextInput } from 'grommet';
+import { useContext, useEffect, useState } from 'react';
+import { Box, Layer, ResponsiveContext, Select, Text, TextInput } from 'grommet';
 import { ui } from '../../helpers/theme';
 import { ActionButton } from '../landingPage/components/ActionButton';
 import type { DeliveryAddress, InvoiceDetails } from '../../types';
@@ -47,6 +47,7 @@ function InvoiceDetailsDialog({
   onClose,
   onSave,
 }: InvoiceDetailsProps) {
+  const isMobile = useContext(ResponsiveContext) === 'small';
   const [pendingStatus, setPendingStatus] = useState(invoice.invoice_status);
   const [trackingInfo, setTrackingInfo] = useState(invoice.tracking_info ?? '');
   const [paying, setPaying] = useState(false);
@@ -84,19 +85,19 @@ function InvoiceDetailsDialog({
 
   return (
     <Layer position="center" onEsc={onClose} onClickOutside={onClose} modal responsive={false} style={{ borderRadius: 0 }}>
-      <Box width={{ width: '100%', max: '760px' }} background="white" style={{ maxHeight: '90vh', overflow: 'auto' }}>
-        <Box direction="row" justify="between" align="start" pad="medium" gap="medium" border={{ side: 'bottom', color: ui.line }}>
+      <Box width={{ width: isMobile ? '100vw' : '100%', max: '760px' }} background="white" style={{ maxHeight: '90vh', overflow: 'auto' }}>
+        <Box direction={isMobile ? 'column' : 'row'} justify="between" align="start" pad="medium" gap={isMobile ? '12px' : 'medium'} border={{ side: 'bottom', color: ui.line }} style={isMobile ? { flexShrink: 0 } : undefined}>
           <Box gap="xxsmall">
             <Text style={{ ...labelStyle, letterSpacing: '0.18em' }}>Invoice</Text>
-            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: '26px', fontWeight: 400, color: ui.ink }}>
+            <Text as="h2" margin="none" style={{ fontFamily: ui.serif, fontSize: 'var(--mobile-section-title-size, 26px)', fontWeight: 400, color: ui.ink }}>
               Invoice id: {invoice.invoice_number}
             </Text>
           </Box>
           <ActionButton label="Close" onClick={onClose} secondary fixed />
         </Box>
 
-        <Box pad="medium" gap="medium">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16 }}>
+        <Box as="section" aria-label="Invoice details" pad="medium" gap={isMobile ? '20px' : 'medium'} style={isMobile ? { flexShrink: 0, minWidth: 0 } : undefined}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16 }}>
             <Meta label="Status">
               <span style={{ background: ui.sand, padding: '3px 10px', fontSize: 13, textTransform: 'capitalize' }}>
                 {invoice.invoice_status}
@@ -108,17 +109,21 @@ function InvoiceDetailsDialog({
 
           <Box gap="xxsmall">
             <Text style={labelStyle}>Tracking info</Text>
-            <TextInput
-              value={trackingInfo}
-              placeholder="No Tracking Available"
-              disabled={!isAdmin}
-              style={{ borderRadius: 0, fontWeight: 400 }}
-              onChange={(event) => setTrackingInfo(event.target.value)}
-            />
+            {isMobile && !isAdmin ? (
+              <Text style={{ overflowWrap: 'anywhere' }}>{trackingInfo || 'No Tracking Available'}</Text>
+            ) : (
+              <TextInput
+                value={trackingInfo}
+                placeholder="No Tracking Available"
+                disabled={!isAdmin}
+                style={{ borderRadius: 0, fontWeight: 400 }}
+                onChange={(event) => setTrackingInfo(event.target.value)}
+              />
+            )}
           </Box>
 
           {(invoice.delivery_address || billingAddress.address_line1) && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, paddingTop: 16, borderTop: `1px solid ${ui.line}` }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, paddingTop: 16, borderTop: `1px solid ${ui.line}`, ...(isMobile ? { overflowWrap: 'anywhere' } : {}) }}>
               {invoice.delivery_address && (
                 <AddressBlock title="Delivery address" address={invoice.delivery_address} />
               )}
@@ -131,7 +136,17 @@ function InvoiceDetailsDialog({
           {invoice.items && invoice.items.length > 0 && (
             <Box gap="xsmall">
               <Text style={labelStyle}>Items</Text>
-              <Box border={{ color: ui.line }} overflow="auto">
+              {isMobile ? (
+                <Box gap="12px">
+                  {invoice.items.map((item) => (
+                    <Box key={item.id} pad="12px" gap="8px" border={{ color: ui.line }} style={{ overflowWrap: 'anywhere' }}>
+                      <Text>{item.description}</Text>
+                      <Text size="small">Quantity: {item.quantity} · Unit price: £{Number(item.unit_price).toFixed(2)}</Text>
+                      <Text weight="bold">Total: £{Number(item.line_total).toFixed(2)}</Text>
+                    </Box>
+                  ))}
+                </Box>
+              ) : <Box border={{ color: ui.line }} overflow="auto">
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
                     <tr style={{ background: ui.page, borderBottom: `1px solid ${ui.line}` }}>
@@ -161,7 +176,7 @@ function InvoiceDetailsDialog({
                     ))}
                   </tbody>
                 </table>
-              </Box>
+              </Box>}
             </Box>
           )}
 

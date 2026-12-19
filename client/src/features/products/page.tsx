@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Form, Text, Box } from 'grommet';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { Form, Text, Box, ResponsiveContext } from 'grommet';
 import ShopFilterBar from '../../components/shop-filters-bar/shop-filter-bar';
 import { useLocation } from 'react-router-dom';
 import { fetchAllProducts, fetchFilteredProducts } from '../../store/products/productsThunks';
@@ -11,15 +11,28 @@ import ActionButton from '../landingPage/components/ActionButton';
 import CommonModal from '../../components/modals/common-modal';
 import { MAX_QUANTITY } from '../../helpers/quantity';
 import { Product } from '../../types';
+import useProductModal from './view-details/use-product-modal';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import styled from 'styled-components';
 import {
   selectAllProducts,
   selectProductsLoading,
 } from '../../store/products/productsSlice';
 
+const ProductActions = styled.div<{ $visible: boolean }>`
+  opacity: ${({ $visible }) => $visible ? 1 : 0};
+  transform: ${({ $visible }) => $visible ? 'none' : 'translateY(8px)'};
+  transition: all 0.25s ease;
+
+  @media (max-width: 768px), (hover: none) {
+    opacity: 1;
+    transform: none;
+
+    button { min-height: 44px; }
+  }
+`;
+
 function Shop() {
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState('All');
   const [basketError, setBasketError] = useState<string | null>(null);
@@ -30,6 +43,8 @@ function Shop() {
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const basketItems = useAppSelector((state) => state.basket.items);
   const location = useLocation();
+  const isMobile = useContext(ResponsiveContext) === 'small';
+  const { selectedProduct, openModal, closeModal } = useProductModal(products, isMobile);
 
   const visibleProducts = products.filter(
     (product) => Boolean(product?.id) && Boolean(product?.product_name)
@@ -138,18 +153,8 @@ function Shop() {
     loadProducts();
   }, [location.search, dispatch]);
 
-  const openModal = (product: Product) => {
-    setSelectedProduct(product);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setSelectedProduct(null);
-    setIsModalOpen(false);
-  };
-
   return (
-    <Box gap="small">
+    <Box gap={isMobile ? '12px' : 'small'}>
       {singleProductFilter && (
         <Box pad={{ vertical: 'small', horizontal: 'xsmall' }}>
           <button
@@ -172,7 +177,7 @@ function Shop() {
           </button>
         </Box>
       )}
-      <Box gap="xsmall" pad={{ vertical: 'small', horizontal: 'xsmall' }}>
+      <Box gap={isMobile ? 'small' : 'xsmall'} pad={{ vertical: 'small', horizontal: 'xsmall' }}>
         <Text
           size="xsmall"
           weight="bold"
@@ -183,7 +188,7 @@ function Shop() {
         <Text
           as="h1"
           margin="none"
-          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: '36px', color: ui.ink }}
+          style={{ fontFamily: ui.serif, fontWeight: 400, fontSize: 'var(--mobile-page-title-size, 36px)', color: ui.ink }}
         >
           Shop handcrafted keepsakes
         </Text>
@@ -228,7 +233,11 @@ function Shop() {
                             marginBottom: '-1px',
                             padding: '10px 2px',
                             cursor: 'pointer',
-                            whiteSpace: 'nowrap',
+                            whiteSpace: 'normal',
+                            overflowWrap: 'anywhere',
+                            maxWidth: 'min(60vw, 260px)',
+                            flexShrink: 0,
+                            textAlign: 'left',
                             fontSize: '12px',
                             fontWeight: 600,
                             letterSpacing: '0.14em',
@@ -248,8 +257,8 @@ function Shop() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                  gap: '28px 16px',
+                  gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(200px, 1fr))',
+                  gap: isMobile ? '24px 12px' : '28px 16px',
                 }}
               >
                 {shownProducts.map((product) => {
@@ -261,6 +270,10 @@ function Shop() {
                       key={product.id}
                       onMouseEnter={() => setHoveredCard(product.id)}
                       onMouseLeave={() => setHoveredCard(null)}
+                      onFocus={() => setHoveredCard(product.id)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setHoveredCard(null);
+                      }}
                     >
                       <div
                         style={{
@@ -308,8 +321,9 @@ function Shop() {
                             {product.sale_percent}% off
                           </div>
                         )}
-                        <div
-                          onClick={(event) => event.stopPropagation()}
+                        {!isMobile && <ProductActions
+                          $visible={isMobile || hovered}
+                          onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
                           style={{
                             position: 'absolute',
                             left: 0,
@@ -320,25 +334,22 @@ function Shop() {
                             flexDirection: 'column',
                             gap: '6px',
                             background: 'linear-gradient(to top, rgba(43,38,35,0.6), rgba(43,38,35,0))',
-                            opacity: hovered ? 1 : 0,
-                            transform: hovered ? 'none' : 'translateY(8px)',
-                            transition: 'all 0.25s ease',
                           }}
                         >
                           <ActionButton
                             label="Add to Basket"
-                            compact
+                            compact={!isMobile}
                             onClick={() => handleAddToCart(product)}
                           />
                           <ActionButton
                             label="View Details"
-                            compact
+                            compact={!isMobile}
                             onClick={() => openModal(product)}
                           />
-                        </div>
+                        </ProductActions>}
                       </div>
                       <Box pad={{ top: 'small' }} gap="xxsmall">
-                        <Text style={{ fontFamily: ui.serif }}>{product.product_name}</Text>
+                        <Text style={{ fontFamily: ui.serif, overflowWrap: 'anywhere', ...(isMobile ? { fontSize: '1rem', lineHeight: 1.35 } : {}) }}>{product.product_name}</Text>
                         {product.on_sale ? (
                           <Box direction="row" gap="small" align="baseline" wrap>
                             <Text size="small" style={{ textDecoration: 'line-through', color: ui.muted }}>
@@ -352,6 +363,12 @@ function Shop() {
                           <Text size="small" style={{ color: ui.muted }}>RRP: £{Number(product.price).toFixed(2)}</Text>
                         )}
                       </Box>
+                      {isMobile && (
+                        <Box gap="8px" margin={{ top: 'small' }}>
+                          <ActionButton label="Add to Basket" onClick={() => handleAddToCart(product)} />
+                          <ActionButton label="View Details" secondary onClick={() => openModal(product)} />
+                        </Box>
+                      )}
                     </div>
                   );
                 })}
@@ -360,13 +377,14 @@ function Shop() {
           )}
         </Form>
 
-        {isModalOpen && selectedProduct && (
+        {selectedProduct && (
           <CommonModal
             title={selectedProduct?.product_name || 'Product Details'}
             type="viewProducts"
             values={selectedProduct}
             onClose={closeModal}
             onAddToBasket={handleAddToCart}
+            basketError={basketError}
           />
         )}
       </Box>
