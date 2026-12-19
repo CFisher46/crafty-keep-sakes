@@ -6,6 +6,7 @@ import { appTheme } from "./helpers/theme";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { checkAuth } from "./store/auth/authThunks";
+import { Analytics } from "@vercel/analytics/react"
 
 function App() {
   const dispatch = useDispatch<any>();
@@ -24,6 +25,7 @@ function App() {
       <MainBody />
       <Box align="center" pad={"4px"} />
       <Footer />
+      <Analytics />
     </Grommet>
   );
 }
