@@ -16,7 +16,7 @@ import { ui } from '../../helpers/theme';
 import ActionButton from '../landingPage/components/ActionButton';
 import { BLOG_VIEWED_EVENT } from './events';
 import { BlockEditor, BlockAdder, ComposedBlockRenderer } from './components';
-import { ContentBlock } from './types';
+import { ContentBlock, generateBlockId } from './types';
 import { getPlacedImageIndexes, getPlacedImageIndexesFromBlocks, transformImagesToBlockFormat, parseBlogContent } from './imageUtils';
 import { typographyStyles as blogTypography } from './components/blockStyles';
 
@@ -327,6 +327,56 @@ const emptyPostForm = {
   content: '',
 };
 
+const legacyContentToBlocks = (content: string): ContentBlock[] => {
+  const blocks: ContentBlock[] = [];
+  const markerPattern = /\[\[blog-image:(\d+):(left|right)\]\]/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = markerPattern.exec(content)) !== null) {
+    const text = content.slice(lastIndex, match.index).trim();
+    if (text) blocks.push({ type: 'paragraph', id: generateBlockId(), text });
+    blocks.push({
+      type: 'image',
+      id: generateBlockId(),
+      imageIndex: Number(match[1]),
+      layout: match[2] as 'left' | 'right',
+      size: 'medium',
+    });
+    lastIndex = markerPattern.lastIndex;
+  }
+
+  const remainingText = content.slice(lastIndex).trim();
+  if (remainingText || blocks.length === 0) {
+    blocks.push({ type: 'paragraph', id: generateBlockId(), text: remainingText || content });
+  }
+  return blocks;
+};
+
+const removeImageFromBlocks = (currentBlocks: ContentBlock[], removedIndex: number): ContentBlock[] =>
+  currentBlocks.reduce<ContentBlock[]>((result, block) => {
+    if (block.type === 'image') {
+      if (block.imageIndex !== removedIndex) {
+        result.push({
+          ...block,
+          imageIndex: block.imageIndex > removedIndex ? block.imageIndex - 1 : block.imageIndex,
+        });
+      }
+      return result;
+    }
+    if (block.type === 'gallery') {
+      result.push({
+        ...block,
+        imageIndexes: block.imageIndexes
+          .filter((index) => index !== removedIndex)
+          .map((index) => index > removedIndex ? index - 1 : index),
+      });
+      return result;
+    }
+    result.push(block);
+    return result;
+  }, []);
+
 function BlogPage() {
   const isMobile = useContext(ResponsiveContext) === 'small';
   const navigate = useNavigate();
@@ -544,6 +594,16 @@ function BlogPage() {
                 </Text>
                 {isLoggedIn && selectedPost.is_new && <NewBadge />}
               </Box>
+              {isAdmin && (
+                <Box alignSelf="start">
+                  <ActionButton
+                    label="Edit blog post"
+                    secondary
+                    fixed
+                    onClick={() => navigate(`/Blog/${selectedPost.id}/edit`)}
+                  />
+                </Box>
+              )}
               <Text as="div" style={{ fontFamily: ui.serif, fontSize: isMobile ? '1.75rem' : '38px', lineHeight: 1.2, color: ui.ink }}>
                 {selectedPost.title}
               </Text>
@@ -710,17 +770,19 @@ function BlogPage() {
   );
 }
 
-export function BlogCreatePage() {
+function BlogPostForm({ postId }: { postId?: number }) {
   const navigate = useNavigate();
   const isAdmin = useSelector((state: RootState) =>
     state.auth.user?.type?.toLowerCase() === 'admin'
   );
   const [postForm, setPostForm] = useState(emptyPostForm);
+  const [existingImages, setExistingImages] = useState<BlogImage[]>([]);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingPost, setLoadingPost] = useState(Boolean(postId));
   const [availableProducts, setAvailableProducts] = useState<Array<{ 
     id: number; 
     product_name: string; 
@@ -730,10 +792,50 @@ export function BlogCreatePage() {
     sale_percent?: number;
   }>>([]);
 
+  const selectedImagePreviews = useMemo(
+    () => selectedImages.map((image) => ({ url: URL.createObjectURL(image), alt: image.name })),
+    [selectedImages]
+  );
+
+  useEffect(() => () => {
+    selectedImagePreviews.forEach(({ url }) => URL.revokeObjectURL(url));
+  }, [selectedImagePreviews]);
+
   useEffect(() => {
-    const previewUrls = selectedImages.map((image) => URL.createObjectURL(image));
-    return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
-  }, [selectedImages]);
+    if (!postId) return;
+    let active = true;
+    const loadPost = async () => {
+      try {
+        const response = await fetch(buildApiUrl('blog', '/posts'), { credentials: 'include' });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload?.error || 'Unable to load blog post');
+        const post = (Array.isArray(payload.data) ? payload.data : [])
+          .find((item: BlogPost) => item.id === postId) as BlogPost | undefined;
+        if (!post) throw new Error('Blog post not found');
+
+        let parsedBlocks: ContentBlock[] | null = null;
+        if (post.blocks) {
+          try {
+            const value = typeof post.blocks === 'string' ? JSON.parse(post.blocks) : post.blocks;
+            if (Array.isArray(value)) parsedBlocks = value;
+          } catch {
+            parsedBlocks = null;
+          }
+        }
+
+        if (!active) return;
+        setPostForm({ title: post.title, summary: post.summary, content: post.content });
+        setExistingImages(post.images || []);
+        setBlocks(parsedBlocks || legacyContentToBlocks(post.content || ''));
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load blog post');
+      } finally {
+        if (active) setLoadingPost(false);
+      }
+    };
+    void loadPost();
+    return () => { active = false; };
+  }, [postId]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -806,7 +908,18 @@ export function BlogCreatePage() {
     setBlocks((current) => current.filter((block) => block.id !== blockId));
   };
 
-  const handleCreatePost = async () => {
+  const handleRemoveImage = (imageIndex: number) => {
+    if (imageIndex < existingImages.length) {
+      setExistingImages((current) => current.filter((_, index) => index !== imageIndex));
+    } else {
+      const selectedIndex = imageIndex - existingImages.length;
+      setSelectedImages((current) => current.filter((_, index) => index !== selectedIndex));
+      setImageError(null);
+    }
+    setBlocks((current) => removeImageFromBlocks(current, imageIndex));
+  };
+
+  const handleSavePost = async () => {
     if (!postForm.title.trim()) {
       setError('Title is required');
       return;
@@ -825,31 +938,34 @@ export function BlogCreatePage() {
       formData.append('title', postForm.title.trim());
       formData.append('summary', postForm.summary.trim());
       formData.append('blocks', JSON.stringify(blocks));
+      if (postId) {
+        formData.append('keepImageIds', JSON.stringify(existingImages.map((image) => Number(image.id))));
+      }
       selectedImages.forEach((image) => formData.append('images', image));
 
-      const response = await fetch(buildApiUrl('blog', '/posts'), {
-        method: 'POST',
+      const response = await fetch(buildApiUrl('blog', postId ? `/posts/${postId}` : '/posts'), {
+        method: postId ? 'PUT' : 'POST',
         credentials: 'include',
         body: formData,
       });
       const payload = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(payload?.error || 'Unable to create blog post');
+        throw new Error(payload?.error || (postId ? 'Unable to update blog post' : 'Unable to create blog post'));
       }
 
-      navigate('/Blog', { replace: true });
+      navigate(postId ? `/Blog/${postId}` : '/Blog', { replace: true });
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to create blog post');
+      setError(submitError instanceof Error ? submitError.message : 'Unable to save blog post');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const availableImages = selectedImages.map((image) => ({
-    url: URL.createObjectURL(image),
-    alt: image.name,
-  }));
+  const availableImages = [
+    ...existingImages.map((image, index) => ({ url: image.image_url, alt: `Existing image ${index + 1}` })),
+    ...selectedImagePreviews,
+  ];
 
   if (!isAdmin) {
     return <Navigate to="/Blog" replace />;
@@ -874,7 +990,7 @@ export function BlogCreatePage() {
         <Box gap="xxsmall">
           <Text style={metaStyle}>The journal</Text>
           <Text as="h1" margin="none" style={{ fontFamily: ui.serif, fontSize: '36px', fontWeight: 400, color: ui.ink }}>
-            Create a new blog post
+            {postId ? 'Edit blog post' : 'Create a new blog post'}
           </Text>
         </Box>
       </Box>
@@ -884,6 +1000,7 @@ export function BlogCreatePage() {
           <Text color="white">{error}</Text>
         </Box>
       )}
+      {loadingPost && <Text>Loading blog post...</Text>}
 
       {/* Two-column layout: Editor (left) | Preview (right) */}
       <div
@@ -936,6 +1053,30 @@ export function BlogCreatePage() {
                   {imageError}
                 </Text>
               )}
+              {existingImages.length > 0 && (
+                <Box pad={{ top: 'xsmall' }} gap="xxsmall">
+                  <Text size="small" weight="bold" style={{ color: ui.ink }}>Current images ({existingImages.length})</Text>
+                  {existingImages.map((image, index) => (
+                    <Box
+                      key={image.id ?? image.image_url}
+                      direction="row"
+                      align="center"
+                      justify="between"
+                      gap="small"
+                      pad={{ vertical: 'xsmall' }}
+                      style={{ borderBottom: `1px solid ${ui.line}` }}
+                    >
+                      <Box direction="row" align="center" gap="small">
+                        <img src={image.image_url} alt={`Blog post artwork ${index + 1}`} style={{ width: 48, height: 48, objectFit: 'cover' }} />
+                        <Text size="small" style={{ color: ui.muted }}>{image.image_url}</Text>
+                      </Box>
+                      <button type="button" onClick={() => handleRemoveImage(index)}>
+                        Remove image
+                      </button>
+                    </Box>
+                  ))}
+                </Box>
+              )}
               {selectedImages.length > 0 && (
                 <Box pad={{ top: 'xsmall' }} gap="xxsmall">
                   <Text size="small" weight="bold" style={{ color: ui.ink }}>Selected images ({selectedImages.length})</Text>
@@ -953,12 +1094,7 @@ export function BlogCreatePage() {
                       <Text size="small" style={{ color: ui.muted }}>{image.name}</Text>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedImages((current) =>
-                            current.filter((_, i) => i !== index)
-                          );
-                          setImageError(null);
-                        }}
+                        onClick={() => handleRemoveImage(existingImages.length + index)}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -1065,14 +1201,25 @@ export function BlogCreatePage() {
           onClick={() => navigate('/Blog')}
         />
         <ActionButton
-          label={submitting ? 'Publishing...' : 'Publish blog post'}
+          label={submitting ? (postId ? 'Saving...' : 'Publishing...') : (postId ? 'Save changes' : 'Publish blog post')}
           fixed
-          disabled={submitting}
-          onClick={handleCreatePost}
+          disabled={submitting || loadingPost}
+          onClick={handleSavePost}
         />
       </Box>
     </Box>
   );
+}
+
+export function BlogCreatePage() {
+  return <BlogPostForm />;
+}
+
+export function BlogEditPage() {
+  const { id } = useParams();
+  const postId = Number(id);
+  if (!Number.isSafeInteger(postId) || postId <= 0) return <Navigate to="/Blog" replace />;
+  return <BlogPostForm postId={postId} />;
 }
 
 export default BlogPage;
