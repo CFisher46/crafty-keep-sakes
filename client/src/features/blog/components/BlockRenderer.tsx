@@ -21,9 +21,10 @@ interface BlockRendererProps {
     on_sale?: boolean;
     sale_percent?: number;
   }>;
+  productsStatus?: 'loading' | 'error' | 'ready';
 }
 
-export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, products = [] }) => {
+export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, products = [], productsStatus = 'ready' }) => {
   const isMobile = useContext(ResponsiveContext) === 'small';
   if (block.type === 'paragraph') {
     const paraBlock = block as ParagraphBlock;
@@ -188,7 +189,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
 
   if (block.type === 'product') {
     const productBlock = block as ProductBlock;
-    const product = products.find((p) => p.id === productBlock.productId);
+    const product = products.find((p) => String(p.id) === String(productBlock.productId));
 
     if (!product) {
       return (
@@ -200,7 +201,13 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({ block, images, pro
           margin={{ vertical: 'medium' }}
           style={{ borderRadius: '2px' }}
         >
-          <Text size="small" color={ui.muted}>Product not found</Text>
+          <Text size="small" color={ui.muted}>
+            {productsStatus === 'loading'
+              ? 'Loading product...'
+              : productsStatus === 'error'
+                ? 'Unable to load product. Please try again later.'
+                : 'Product not found'}
+          </Text>
         </Box>
       );
     }
