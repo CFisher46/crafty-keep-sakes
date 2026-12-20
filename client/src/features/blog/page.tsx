@@ -50,6 +50,73 @@ type BlogPost = {
   };
 };
 
+type BlogProduct = {
+  id: number;
+  product_name: string;
+  price: number;
+  image_url?: string;
+  on_sale: boolean;
+  sale_percent: number;
+};
+
+function useBlogProducts(enabled: boolean, liveOnly: boolean) {
+  const [products, setProducts] = useState<BlogProduct[]>([]);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    setStatus('loading');
+
+    const loadProducts = async () => {
+      try {
+        const response = await fetch(buildApiUrl('products', liveOnly ? '?is_live=true' : ''), {
+          credentials: 'include',
+        });
+        if (!response.ok) throw new Error('Unable to load products');
+        const payload = await response.json();
+        const data: unknown = typeof payload.data === 'string' ? JSON.parse(payload.data) : payload.data;
+        if (!Array.isArray(data)) throw new Error('Invalid product response');
+
+        const mapped = data.map((item: unknown): BlogProduct => {
+          if (!item || typeof item !== 'object') throw new Error('Invalid product');
+          const product = item as Record<string, unknown>;
+          const id = Number(product.id);
+          const price = Number(product.price);
+          const salePercent = Number(product.sale_percent ?? 0);
+          if (!Number.isSafeInteger(id) || id <= 0 || !Number.isFinite(price) ||
+              !Number.isFinite(salePercent) || typeof product.product_name !== 'string') {
+            throw new Error('Invalid product');
+          }
+          const images: unknown = typeof product.images === 'string' && product.images
+            ? JSON.parse(product.images)
+            : product.images;
+          return {
+            id,
+            product_name: product.product_name,
+            price,
+            image_url: Array.isArray(images) && typeof images[0] === 'string' ? images[0] : undefined,
+            on_sale: product.on_sale === true || product.on_sale === 1 || product.on_sale === '1',
+            sale_percent: salePercent,
+          };
+        });
+        if (active) {
+          setProducts(mapped);
+          setStatus('ready');
+        }
+      } catch (error) {
+        console.error('Failed to load blog products:', error);
+        if (active) setStatus('error');
+      }
+    };
+
+    void loadProducts();
+    return () => { active = false; };
+  }, [enabled, liveOnly]);
+
+  return { products, status };
+}
+
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString() : 'Recently';
 
@@ -251,6 +318,11 @@ function BlogContentBody({
     }
   }
 
+  const { products, status: productsStatus } = useBlogProducts(
+    Boolean(parsedBlocks?.some((block) => block.type === 'product')),
+    true
+  );
+
   // If we have blocks, render using ComposedBlockRenderer
   if (parsedBlocks && parsedBlocks.length > 0) {
     const transformedImages = transformImagesToBlockFormat(images);
@@ -259,7 +331,7 @@ function BlogContentBody({
     
     return (
       <div style={{ lineHeight: 1.8, color: ui.ink }}>
-        <ComposedBlockRenderer blocks={parsedBlocks} images={transformedImages} />
+        <ComposedBlockRenderer blocks={parsedBlocks} images={transformedImages} products={products} productsStatus={productsStatus} />
       </div>
     );
   }
@@ -783,14 +855,7 @@ function BlogPostForm({ postId }: { postId?: number }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingPost, setLoadingPost] = useState(Boolean(postId));
-  const [availableProducts, setAvailableProducts] = useState<Array<{ 
-    id: number; 
-    product_name: string; 
-    price: number; 
-    image_url?: string;
-    on_sale?: boolean;
-    sale_percent?: number;
-  }>>([]);
+  const { products: availableProducts, status: productsStatus } = useBlogProducts(isAdmin, false);
 
   const selectedImagePreviews = useMemo(
     () => selectedImages.map((image) => ({ url: URL.createObjectURL(image), alt: image.name })),
@@ -836,63 +901,6 @@ function BlogPostForm({ postId }: { postId?: number }) {
     void loadPost();
     return () => { active = false; };
   }, [postId]);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        console.log('Fetching products from:', buildApiUrl('products', ''));
-        const response = await fetch(buildApiUrl('products', ''), {
-          method: 'GET',
-          credentials: 'include',
-        });
-
-        console.log('Products response status:', response.status);
-        const data = await response.json();
-        console.log('Products response data:', data);
-
-        // The API returns data as a JSON string, so we need to parse it
-        let productsList = [];
-        if (typeof data.data === 'string') {
-          productsList = JSON.parse(data.data);
-        } else if (Array.isArray(data.data)) {
-          productsList = data.data;
-        }
-
-        if (Array.isArray(productsList) && productsList.length > 0) {
-          console.log('Processing products, count:', productsList.length);
-          const processed = productsList.map((product: any) => {
-            let imageUrl: string | undefined = undefined;
-            if (product.images) {
-              try {
-                const imageArray = typeof product.images === 'string' ? JSON.parse(product.images) : product.images;
-                if (Array.isArray(imageArray) && imageArray.length > 0) {
-                  imageUrl = imageArray[0];
-                }
-              } catch (e) {
-                console.error('Failed to parse images for product', product.id, e);
-              }
-            }
-            return {
-              id: typeof product.id === 'string' ? parseInt(product.id) : product.id,
-              product_name: product.product_name,
-              price: product.price || 0,
-              image_url: imageUrl,
-              on_sale: product.on_sale || false,
-              sale_percent: product.sale_percent || 0,
-            };
-          });
-          console.log('Processed products:', processed);
-          setAvailableProducts(processed);
-        } else {
-          console.log('No products found in response');
-        }
-      } catch (err) {
-        console.error('Failed to fetch products:', err);
-      }
-    };
-
-    fetchProducts();
-  }, []);
 
   const handleAddBlock = (newBlock: ContentBlock) => {
     setBlocks((current) => [...current, newBlock]);
@@ -999,6 +1007,9 @@ function BlogPostForm({ postId }: { postId?: number }) {
         <Box pad="small" background="status-error" style={{ borderRadius: '2px' }}>
           <Text color="white">{error}</Text>
         </Box>
+      )}
+      {productsStatus === 'error' && (
+        <Text role="alert" color="status-critical">Unable to load products for the editor.</Text>
       )}
       {loadingPost && <Text>Loading blog post...</Text>}
 
@@ -1183,6 +1194,7 @@ function BlogPostForm({ postId }: { postId?: number }) {
                 blocks={blocks}
                 images={availableImages}
                 products={availableProducts}
+                productsStatus={productsStatus}
               />
             ) : (
               <Text size="small" color={ui.muted}>

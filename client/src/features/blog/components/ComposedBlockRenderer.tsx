@@ -14,9 +14,10 @@ interface ContentBlockComposition {
     on_sale?: boolean;
     sale_percent?: number;
   }>;
+  productsStatus?: 'loading' | 'error' | 'ready';
 }
 
-export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [] }) => {
+export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ blocks, images, products = [], productsStatus = 'ready' }) => {
   const isMobile = useContext(ResponsiveContext) === 'small';
   const processed = new Set<string>();
 
@@ -54,12 +55,12 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
                 }}
               >
                 <div style={{ order: !isMobile && imageBlock.layout === 'right' ? 2 : 1, ...(isMobile ? { minWidth: 0 } : {}) }}>
-                  <BlockRenderer block={imageBlock} images={images} products={products} />
+                  <BlockRenderer block={imageBlock} images={images} products={products} productsStatus={productsStatus} />
                 </div>
                 <div style={{ order: !isMobile && imageBlock.layout === 'right' ? 1 : 2, ...(isMobile ? { minWidth: 0 } : {}) }}>
                   {linkedParagraphs.map((para) => (
                     <div key={para.id} style={{ marginBottom: '16px' }}>
-                      <BlockRenderer block={{ ...para, layout: 'block' }} images={images} products={products} />
+                      <BlockRenderer block={{ ...para, layout: 'block' }} images={images} products={products} productsStatus={productsStatus} />
                     </div>
                   ))}
                 </div>
@@ -80,7 +81,7 @@ export const ComposedBlockRenderer: React.FC<ContentBlockComposition> = ({ block
 
         return (
           <div key={block.id}>
-            <BlockRenderer block={block} images={images} products={products} />
+            <BlockRenderer block={block} images={images} products={products} productsStatus={productsStatus} />
           </div>
         );
       })}
