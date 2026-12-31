@@ -35,7 +35,7 @@ export type Review = {
 
 export type ReviewInput = Omit<Review, 'id'>;
 
-export type DeliveryTier = 'small' | 'medium' | 'large' | 'largest';
+export type DeliveryTier = 'printable' | 'small' | 'medium' | 'large' | 'largest';
 
 export type Product = {
   id: string;
