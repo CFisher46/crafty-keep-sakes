@@ -135,7 +135,7 @@ async function ensureProductDeliverySchema(connection) {
   const [productColumns] = await connection.query('SHOW COLUMNS FROM products_v2');
   if (!productColumns.some((column) => column.Field === 'delivery_tier')) {
     await connection.query(
-      "ALTER TABLE products_v2 ADD COLUMN delivery_tier ENUM('small', 'medium', 'large', 'largest') NULL DEFAULT NULL"
+      "ALTER TABLE products_v2 ADD COLUMN delivery_tier ENUM('printable','small', 'medium', 'large', 'largest') NULL DEFAULT NULL"
     );
   }
 }
