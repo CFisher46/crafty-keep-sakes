@@ -1,4 +1,4 @@
-import { Heading } from 'react-email';
+import { Heading } from '@react-email/heading';
 
 export default function EmailHeader() {
   return (
