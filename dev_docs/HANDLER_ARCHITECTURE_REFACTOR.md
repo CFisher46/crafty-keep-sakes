@@ -9,7 +9,7 @@
 - Handlers focus purely on HTTP logic, validation, and orchestration
 - Query functions are composable and reusable across endpoints
 
-**Status:** Documented as-is; not yet implemented (marked for future refactor)  
+**Status:** Partially implemented; further extraction remains
 **Complexity:** High (breaking change to file structure; affects 20+ endpoints)  
 **Effort:** ~2-3 days for comprehensive implementation across all v2 routes
 
@@ -31,6 +31,9 @@ These endpoints **correctly separate SQL** into dedicated files:
 | **Products** | `/products/update/handler.ts` | `/products/update/sql.ts` | Query builder functions |
 | **Products** | `/products/shared/` | `/products/shared/sql.ts` | Shared category queries |
 | **Reviews** | Various | `/reviews/sql.ts` | Centralized query constants |
+| **Payments** | `/payments.ts`, `/payments/service.ts` | `/payments/sql/` | Route and service query constants |
+
+Contact enquiries are sent by email; the contact route has no SQL to extract.
 
 **Common Patterns:**
 - Simple INSERT/DELETE: `const SQL = "..."` in sql.ts, used in handler
@@ -123,23 +126,6 @@ These endpoints have **SQL embedded directly** in handler files:
      * UPDATE password hash
      * UPDATE token version (session revocation)
      * UPDATE last login timestamp
-
-#### 6. **Contact (`/api/v2/contact`)**
-   - File: `server/src/routes/v2/contact.ts`
-   - Issues:
-     * Direct INSERT in handler
-   - Queries needing extraction:
-     * INSERT contact form submission
-
-#### 7. **Payments (`/api/v2/payments`)**
-   - File: `server/src/routes/v2/payments.ts`
-   - Issues:
-     * Mixed payment/order SQL logic
-   - Queries needing extraction:
-     * SELECT invoice by ID
-     * SELECT order items
-     * INSERT payment record
-     * UPDATE invoice status
 
 #### 8. **Product Read Endpoints (`/api/v2/products`)**
    - Files: `get.ts`, `get-by-id.ts`, `get-filtered.ts`

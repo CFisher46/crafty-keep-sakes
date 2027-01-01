@@ -19,8 +19,9 @@ As part of **CKS-2-041 Code Quality Refactor**, we've identified significant opp
 **Key Opportunity:** Direct SQL embedded in handler files creates maintenance burden and limits query reusability.
 
 **Current State:**
-- ✅ **Users, Products, Reviews, Blog:** SQL separated from handlers
-- ❌ **Payments, Contact, Notifications, Audit, Reports:** SQL mixed in handlers
+- ✅ **Users, Products, Reviews, Blog, Payments:** SQL separated from handlers
+- ✅ **Contact:** Sends enquiries by email and has no SQL
+- ❌ **Notifications, Audit, Reports:** SQL mixed in handlers
 
 **Implementation Strategy:** Break into focused PRs by feature/domain
 
@@ -29,8 +30,8 @@ PR-1: Blog SQL Extraction (CKS-2-042)
   └─ Blog route SQL is organized under server/src/routes/v2/blog/sql/
   
 PR-2: Payments & Contact SQL Extraction (CKS-2-043)
-  └─ Payments: Move transaction queries
-  └─ Contact: Move contact form queries
+  └─ Payments: Route and transaction queries are organized under server/src/payments/sql/
+  └─ Contact: No SQL to extract
   
 PR-3: Notifications & Audit SQL Extraction (CKS-2-044)
   └─ Notifications: Extract notification queries
