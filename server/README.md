@@ -2,6 +2,8 @@
 
 Express + TypeScript REST API for the Crafty Keepsakes e-commerce platform. Connects to a MySQL database and serves the client application at `http://localhost:3001`.
 
+Requires Node.js 24 or later.
+
 ---
 
 ## Available Scripts

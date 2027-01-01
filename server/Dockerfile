@@ -1,5 +1,5 @@
 # Build context is the repository root: docker build -f server/Dockerfile .
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app/server
 COPY server/package*.json ./
 RUN npm ci
@@ -7,7 +7,7 @@ COPY server/tsconfig.json ./
 COPY server/src ./src
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app/server
 COPY server/package*.json ./
