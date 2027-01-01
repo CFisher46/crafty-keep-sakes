@@ -1,0 +1,65 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL DELETE_PRODUCT_REVIEW remains unchanged 1`] = `"DELETE FROM product_reviews_v2 WHERE id = ?"`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL INSERT_ELIGIBLE_REVIEW remains unchanged 1`] = `
+"INSERT INTO product_reviews_v2 (
+         product_id, user_id, order_id,
+         match_description_rating, quality_rating, value_rating, comment
+       )
+       SELECT ?, ?, o.id, ?, ?, ?, ?
+       FROM orders_v2 o
+       JOIN order_items_v2 oi ON oi.order_id = o.id
+       JOIN invoices_v2 i ON i.order_id = o.id
+       WHERE o.user_id = ?
+         AND oi.product_id = ?
+         AND o.order_status IN ('placed', 'fulfilled')
+         AND i.invoice_status = 'paid'
+         AND o.placed_at <= CURRENT_TIMESTAMP
+         AND DATE_ADD(o.placed_at, INTERVAL 3 MONTH) >= CURRENT_TIMESTAMP
+       ORDER BY o.placed_at DESC
+       LIMIT 1"
+`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL SELECT_ADMIN_REVIEWS remains unchanged 1`] = `
+"SELECT r.id, r.product_id, p.product_name, r.comment, r.submitted_at
+       FROM product_reviews_v2 r
+       JOIN products_v2 p ON p.id = r.product_id
+       ORDER BY r.submitted_at DESC, r.id DESC"
+`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL SELECT_PRODUCT_REVIEWS remains unchanged 1`] = `
+"SELECT id,
+              match_description_rating,
+              quality_rating,
+              value_rating,
+              COALESCE(ROUND((match_description_rating + quality_rating + value_rating) / 3, 2), star_count) AS star_count,
+              comment,
+              submitted_at
+       FROM product_reviews_v2
+       WHERE product_id = ?
+       ORDER BY submitted_at DESC, id DESC"
+`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL SELECT_RECENT_PAID_PURCHASE remains unchanged 1`] = `
+"SELECT EXISTS (
+       SELECT 1
+       FROM orders_v2 o
+       JOIN order_items_v2 oi ON oi.order_id = o.id
+       JOIN invoices_v2 i ON i.order_id = o.id
+       WHERE o.user_id = ?
+         AND oi.product_id = ?
+         AND o.order_status IN ('placed', 'fulfilled')
+         AND i.invoice_status = 'paid'
+         AND o.placed_at <= CURRENT_TIMESTAMP
+         AND DATE_ADD(o.placed_at, INTERVAL 3 MONTH) >= CURRENT_TIMESTAMP
+     ) AS has_recent_purchase"
+`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL SELECT_REVIEW_ELIGIBILITY remains unchanged 1`] = `
+"SELECT EXISTS (
+         SELECT 1 FROM product_reviews_v2 WHERE user_id = ? AND product_id = ?
+       ) AS has_review"
+`;
+
+exports[`server/src/routes/v2/reviews/products/handler.ts SQL SELECT_REVIEW_FOR_DELETE remains unchanged 1`] = `"SELECT * FROM product_reviews_v2 WHERE id = ? FOR UPDATE"`;

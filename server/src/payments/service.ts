@@ -4,6 +4,14 @@ import { insertAuditEvent } from '../routes/v2/audit-events';
 import { notify } from '../notifications/service';
 import { getClientUrl, getPaymentProvider, PAYMENT_CURRENCY } from './index';
 import { warnPayment, paymentReference } from './logging';
+import {
+  INSERT_PAYMENT_EVENT,
+  INSERT_PAYMENT_LINK,
+  MARK_INVOICE_PAID,
+  MARK_ORDER_PLACED,
+  SELECT_PAYMENT_EVENT,
+  SELECT_PAYMENT_LINK,
+} from './sql/service';
 import type { PaymentEvent } from './types';
 
 export type PaymentOutcome =
@@ -36,8 +44,7 @@ export async function createPaymentForInvoice(invoice: {
   });
 
   await db.query(
-    `INSERT INTO payments_v2 (invoice_id, provider, provider_ref, amount, payment_status, event_type)
-     VALUES (?, ?, ?, ?, 'pending', 'payment_link_created')`,
+    INSERT_PAYMENT_LINK,
     [invoice.invoiceId, provider.name, link.providerRef, invoice.amount]
   );
 
@@ -55,12 +62,7 @@ export async function processPaymentEvent(providerName: string, event: PaymentEv
     await connection.beginTransaction();
 
     const [linkRows] = await connection.query<RowDataPacket[]>(
-      `SELECT p.invoice_id, i.invoice_number, i.invoice_status, i.total_due, o.id AS order_id, o.user_id
-       FROM payments_v2 p
-       JOIN invoices_v2 i ON i.id = p.invoice_id
-       JOIN orders_v2 o ON o.id = i.order_id
-       WHERE p.provider = ? AND p.provider_ref = ? AND p.event_type = 'payment_link_created'
-       LIMIT 1`,
+      SELECT_PAYMENT_LINK,
       [providerName, event.providerRef]
     );
 
@@ -73,7 +75,7 @@ export async function processPaymentEvent(providerName: string, event: PaymentEv
 
     const eventKey = toEventKey(event);
     const [existing] = await connection.query<RowDataPacket[]>(
-      `SELECT id FROM payments_v2 WHERE provider = ? AND provider_ref = ? AND event_type = ? LIMIT 1`,
+      SELECT_PAYMENT_EVENT,
       [providerName, event.providerRef, eventKey]
     );
 
@@ -94,8 +96,7 @@ export async function processPaymentEvent(providerName: string, event: PaymentEv
     const recordedStatus = event.status === 'succeeded' && !amountMatches ? 'failed' : event.status;
 
     await connection.query<ResultSetHeader>(
-      `INSERT INTO payments_v2 (invoice_id, provider, provider_ref, amount, payment_status, event_type, metadata_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      INSERT_PAYMENT_EVENT,
       [
         invoiceId,
         providerName,
@@ -113,11 +114,11 @@ export async function processPaymentEvent(providerName: string, event: PaymentEv
       outcome = 'amount_mismatch';
     } else if (event.status === 'succeeded' && link.invoice_status !== 'paid') {
       await connection.query(
-        `UPDATE invoices_v2 SET invoice_status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        MARK_INVOICE_PAID,
         [invoiceId]
       );
       await connection.query(
-        `UPDATE orders_v2 SET order_status = 'placed', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        MARK_ORDER_PLACED,
         [orderId]
       );
       await insertAuditEvent(connection, {

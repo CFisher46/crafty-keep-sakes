@@ -1,0 +1,45 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`routes SQL SELECT_INVOICE remains unchanged 1`] = `
+"SELECT i.id, i.invoice_number, i.invoice_status, i.total_due, o.user_id
+     FROM invoices_v2 i
+     JOIN orders_v2 o ON o.id = i.order_id
+     WHERE i.id = ?
+     LIMIT 1"
+`;
+
+exports[`routes SQL SELECT_LATEST_PAYMENT_STATUS remains unchanged 1`] = `"SELECT payment_status FROM payments_v2 WHERE invoice_id = ? ORDER BY id DESC LIMIT 1"`;
+
+exports[`routes SQL SELECT_MOCK_PAYMENT_LINK remains unchanged 1`] = `
+"SELECT i.total_due, o.user_id
+       FROM payments_v2 p
+       JOIN invoices_v2 i ON i.id = p.invoice_id
+       JOIN orders_v2 o ON o.id = i.order_id
+       WHERE p.provider = 'mock' AND p.provider_ref = ? AND p.event_type = 'payment_link_created'
+       LIMIT 1"
+`;
+
+exports[`service SQL INSERT_PAYMENT_EVENT remains unchanged 1`] = `
+"INSERT INTO payments_v2 (invoice_id, provider, provider_ref, amount, payment_status, event_type, metadata_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?)"
+`;
+
+exports[`service SQL INSERT_PAYMENT_LINK remains unchanged 1`] = `
+"INSERT INTO payments_v2 (invoice_id, provider, provider_ref, amount, payment_status, event_type)
+     VALUES (?, ?, ?, ?, 'pending', 'payment_link_created')"
+`;
+
+exports[`service SQL MARK_INVOICE_PAID remains unchanged 1`] = `"UPDATE invoices_v2 SET invoice_status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE id = ?"`;
+
+exports[`service SQL MARK_ORDER_PLACED remains unchanged 1`] = `"UPDATE orders_v2 SET order_status = 'placed', updated_at = CURRENT_TIMESTAMP WHERE id = ?"`;
+
+exports[`service SQL SELECT_PAYMENT_EVENT remains unchanged 1`] = `"SELECT id FROM payments_v2 WHERE provider = ? AND provider_ref = ? AND event_type = ? LIMIT 1"`;
+
+exports[`service SQL SELECT_PAYMENT_LINK remains unchanged 1`] = `
+"SELECT p.invoice_id, i.invoice_number, i.invoice_status, i.total_due, o.id AS order_id, o.user_id
+       FROM payments_v2 p
+       JOIN invoices_v2 i ON i.id = p.invoice_id
+       JOIN orders_v2 o ON o.id = i.order_id
+       WHERE p.provider = ? AND p.provider_ref = ? AND p.event_type = 'payment_link_created'
+       LIMIT 1"
+`;

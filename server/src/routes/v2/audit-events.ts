@@ -1,4 +1,5 @@
 import { db } from '../../ts-common/database';
+import { INSERT_AUDIT_EVENT } from './audit/sql';
 
 export type AuditEventAction =
   | 'CREATE'
@@ -41,17 +42,7 @@ export async function insertAuditEvent(
 ) {
   const target = connection ?? db;
   const queryResult = (await target.query(
-    `INSERT INTO audit_events_v2 (
-      actor_user_id,
-      actor_role,
-      action_type,
-      resource_type,
-      resource_id,
-      source_endpoint,
-      old_values_json,
-      new_values_json,
-      created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    INSERT_AUDIT_EVENT,
     [
       payload.actorUserId ?? null,
       payload.actorRole ?? null,

@@ -1,3 +1,10 @@
+import {
+  CLEAR_COMMENT_USER,
+  CLEAR_VIEW_USER,
+  CLEAR_REACTION_USER,
+  DELETE_VERIFICATION_TOKENS,
+  DELETE_USER,
+} from './sql/queries';
 import express from 'express';
 import { ResultSetHeader } from 'mysql2';
 import { db } from '../../../../ts-common/database';
@@ -35,24 +42,24 @@ router.delete('/:id', verifyAuthToken, requireRole('admin'), async (req, res) =>
     await connection.beginTransaction();
 
     await connection.query(
-      'UPDATE blog_post_comments_v2 SET user_id = NULL WHERE user_id = ?',
+      CLEAR_COMMENT_USER,
       [id]
     );
     await connection.query(
-      'UPDATE blog_post_views_v2 SET user_id = NULL WHERE user_id = ?',
+      CLEAR_VIEW_USER,
       [id]
     );
     await connection.query(
-      'UPDATE blog_post_reactions_v2 SET user_id = NULL WHERE user_id = ?',
+      CLEAR_REACTION_USER,
       [id]
     );
     await connection.query(
-      'DELETE FROM email_verification_tokens_v2 WHERE user_id = ?',
+      DELETE_VERIFICATION_TOKENS,
       [id]
     );
 
     const [result] = await connection.query<ResultSetHeader>(
-      'DELETE FROM users_v2 WHERE id = ?',
+      DELETE_USER,
       [id]
     );
 

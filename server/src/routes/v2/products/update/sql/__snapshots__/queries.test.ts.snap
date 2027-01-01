@@ -1,0 +1,8 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`server/src/routes/v2/products/update/handler.ts SQL SELECT_PRODUCT_BEFORE_UPDATE remains unchanged 1`] = `
+"SELECT id, product_name, description, price, quantity, on_sale, is_live, sale_percent, delivery_tier
+       FROM products_v2
+       WHERE id = ?
+       LIMIT 1"
+`;

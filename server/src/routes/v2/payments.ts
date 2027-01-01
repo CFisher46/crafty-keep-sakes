@@ -6,6 +6,7 @@ import { getPaymentProvider, getPaymentProviderName, isPaymentsEnabled } from '.
 import { signMockPayload, MOCK_SIGNATURE_HEADER } from '../../payments/mockProvider';
 import { createPaymentForInvoice, processPaymentEvent } from '../../payments/service';
 import { warnPayment } from '../../payments/logging';
+import { SELECT_INVOICE, SELECT_LATEST_PAYMENT_STATUS, SELECT_MOCK_PAYMENT_LINK } from '../../payments/sql/routes';
 
 const router = express.Router();
 
@@ -24,11 +25,7 @@ const getUser = (req: express.Request): { id: number; isAdmin: boolean } => {
 
 const readInvoice = async (invoiceId: number) => {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT i.id, i.invoice_number, i.invoice_status, i.total_due, o.user_id
-     FROM invoices_v2 i
-     JOIN orders_v2 o ON o.id = i.order_id
-     WHERE i.id = ?
-     LIMIT 1`,
+    SELECT_INVOICE,
     [invoiceId]
   );
   return rows[0] ?? null;
@@ -78,7 +75,7 @@ router.get('/status/:invoiceId', verifyAuthToken, async (req, res) => {
     }
 
     const [payments] = await db.query<RowDataPacket[]>(
-      `SELECT payment_status FROM payments_v2 WHERE invoice_id = ? ORDER BY id DESC LIMIT 1`,
+      SELECT_LATEST_PAYMENT_STATUS,
       [invoice.id]
     );
 
@@ -143,12 +140,7 @@ router.post('/mock/:ref/complete', verifyAuthToken, async (req, res) => {
     const outcome = req.body?.outcome === 'failed' ? 'failed' : 'succeeded';
 
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT i.total_due, o.user_id
-       FROM payments_v2 p
-       JOIN invoices_v2 i ON i.id = p.invoice_id
-       JOIN orders_v2 o ON o.id = i.order_id
-       WHERE p.provider = 'mock' AND p.provider_ref = ? AND p.event_type = 'payment_link_created'
-       LIMIT 1`,
+      SELECT_MOCK_PAYMENT_LINK,
       [req.params.ref]
     );
 

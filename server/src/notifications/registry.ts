@@ -1,15 +1,12 @@
 import type { RowDataPacket } from 'mysql2';
 import type { NotificationDefinitions, Queryable } from './types';
+import { SELECT_ACTIVE_ADMIN_IDS, SELECT_BLOG_AUDIENCE_IDS } from './sql';
 
 const formatCurrency = (value: number) => `£${Number(value).toFixed(2)}`;
 
 export const getActiveAdminIds = async (executor: Queryable): Promise<number[]> => {
   const [rows] = await executor.query<RowDataPacket[]>(
-    `SELECT DISTINCT ur.user_id
-     FROM user_roles_v2 ur
-     JOIN roles_v2 r ON r.id = ur.role_id
-     JOIN users_v2 u ON u.id = ur.user_id
-     WHERE r.code = 'admin' AND u.status = 'active'`
+    SELECT_ACTIVE_ADMIN_IDS
   );
 
   return rows.map((row) => Number(row.user_id));
@@ -30,12 +27,7 @@ const invoiceStatusTitles = {
 // Customers who have engaged with the blog (viewed or commented), excluding the author.
 const getBlogAudienceIds = async (executor: Queryable, authorId: number): Promise<number[]> => {
   const [rows] = await executor.query<RowDataPacket[]>(
-    `SELECT DISTINCT u.id AS user_id
-     FROM users_v2 u
-     WHERE u.status = 'active' AND u.id <> ? AND (
-       u.id IN (SELECT user_id FROM blog_post_views_v2)
-       OR u.id IN (SELECT user_id FROM blog_post_comments_v2)
-     )`,
+    SELECT_BLOG_AUDIENCE_IDS,
     [authorId]
   );
 

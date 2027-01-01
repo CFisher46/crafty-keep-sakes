@@ -1,3 +1,12 @@
+import {
+  SELECT_RECENT_PAID_PURCHASE,
+  SELECT_ADMIN_REVIEWS,
+  SELECT_REVIEW_FOR_DELETE,
+  DELETE_PRODUCT_REVIEW,
+  SELECT_PRODUCT_REVIEWS,
+  SELECT_REVIEW_ELIGIBILITY,
+  INSERT_ELIGIBLE_REVIEW,
+} from './sql/queries';
 import express from 'express';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db } from '../../../../ts-common/database';
@@ -7,13 +16,6 @@ import { getActor, toDateOnly } from '../shared/helpers';
 
 const router = express.Router();
 const MAX_COMMENT_LENGTH = 250;
-const qualifyingPurchase = `o.user_id = ?
-         AND oi.product_id = ?
-         AND o.order_status IN ('placed', 'fulfilled')
-         AND i.invoice_status = 'paid'
-         AND o.placed_at <= CURRENT_TIMESTAMP
-         AND DATE_ADD(o.placed_at, INTERVAL 3 MONTH) >= CURRENT_TIMESTAMP`;
-
 const parseId = (value: unknown): string | null =>
   typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value) ? value : null;
 
@@ -26,13 +28,7 @@ const getUserId = (req: express.Request): string | null => {
 
 const hasRecentPaidPurchase = async (userId: string, productId: string): Promise<boolean> => {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT EXISTS (
-       SELECT 1
-       FROM orders_v2 o
-       JOIN order_items_v2 oi ON oi.order_id = o.id
-       JOIN invoices_v2 i ON i.order_id = o.id
-       WHERE ${qualifyingPurchase}
-     ) AS has_recent_purchase`,
+    SELECT_RECENT_PAID_PURCHASE,
     [userId, productId]
   );
   return Number(rows[0]?.has_recent_purchase) === 1;
@@ -41,10 +37,7 @@ const hasRecentPaidPurchase = async (userId: string, productId: string): Promise
 router.get('/admin/reviews', verifyAuthToken, requireRole('admin'), async (_req, res) => {
   try {
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT r.id, r.product_id, p.product_name, r.comment, r.submitted_at
-       FROM product_reviews_v2 r
-       JOIN products_v2 p ON p.id = r.product_id
-       ORDER BY r.submitted_at DESC, r.id DESC`
+      SELECT_ADMIN_REVIEWS
     );
     res.json({
       data: rows.map((row) => ({
@@ -73,7 +66,7 @@ router.delete('/admin/reviews/:reviewId', verifyAuthToken, requireRole('admin'),
     try {
       await connection.beginTransaction();
       const [rows] = await connection.query<RowDataPacket[]>(
-        'SELECT * FROM product_reviews_v2 WHERE id = ? FOR UPDATE',
+        SELECT_REVIEW_FOR_DELETE,
         [reviewId]
       );
       if (!rows[0]) {
@@ -81,7 +74,7 @@ router.delete('/admin/reviews/:reviewId', verifyAuthToken, requireRole('admin'),
         res.status(404).json({ error: 'Review not found' });
         return;
       }
-      await connection.query('DELETE FROM product_reviews_v2 WHERE id = ?', [reviewId]);
+      await connection.query(DELETE_PRODUCT_REVIEW, [reviewId]);
       await insertAuditEvent(connection, {
         ...getActor(req),
         actionType: 'DELETE',
@@ -114,16 +107,7 @@ router.get('/:productId/reviews', async (req, res) => {
 
   try {
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT id,
-              match_description_rating,
-              quality_rating,
-              value_rating,
-              COALESCE(ROUND((match_description_rating + quality_rating + value_rating) / 3, 2), star_count) AS star_count,
-              comment,
-              submitted_at
-       FROM product_reviews_v2
-       WHERE product_id = ?
-       ORDER BY submitted_at DESC, id DESC`,
+      SELECT_PRODUCT_REVIEWS,
       [productId]
     );
     res.json({
@@ -163,9 +147,7 @@ router.get('/:productId/eligibility', verifyAuthToken, async (req, res) => {
   try {
     const hasRecentPurchase = await hasRecentPaidPurchase(userId, productId);
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT EXISTS (
-         SELECT 1 FROM product_reviews_v2 WHERE user_id = ? AND product_id = ?
-       ) AS has_review`,
+      SELECT_REVIEW_ELIGIBILITY,
       [userId, productId]
     );
     const hasReview = Number(rows[0]?.has_review) === 1;
@@ -211,17 +193,7 @@ router.post('/:productId/reviews', verifyAuthToken, async (req, res) => {
 
   try {
     const [result] = await db.query<ResultSetHeader>(
-      `INSERT INTO product_reviews_v2 (
-         product_id, user_id, order_id,
-         match_description_rating, quality_rating, value_rating, comment
-       )
-       SELECT ?, ?, o.id, ?, ?, ?, ?
-       FROM orders_v2 o
-       JOIN order_items_v2 oi ON oi.order_id = o.id
-       JOIN invoices_v2 i ON i.order_id = o.id
-       WHERE ${qualifyingPurchase}
-       ORDER BY o.placed_at DESC
-       LIMIT 1`,
+      INSERT_ELIGIBLE_REVIEW,
       [
         productId,
         userId,
@@ -240,9 +212,7 @@ router.post('/:productId/reviews', verifyAuthToken, async (req, res) => {
     }
 
     const [reviewRows] = await db.query<RowDataPacket[]>(
-      `SELECT EXISTS (
-         SELECT 1 FROM product_reviews_v2 WHERE user_id = ? AND product_id = ?
-       ) AS has_review`,
+      SELECT_REVIEW_ELIGIBILITY,
       [userId, productId]
     );
     if (Number(reviewRows[0]?.has_review) === 1) {

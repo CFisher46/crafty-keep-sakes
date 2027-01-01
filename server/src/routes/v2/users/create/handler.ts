@@ -1,3 +1,6 @@
+import {
+  VERIFY_CREATED_USER_EMAIL,
+} from './sql/queries';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
@@ -78,7 +81,7 @@ router.post('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
 
     if (roleCode.toLowerCase() === 'admin') {
       await connection.query(
-        'UPDATE users_v2 SET email_verified = 1, email_verified_at = CURRENT_TIMESTAMP WHERE id = ?',
+        VERIFY_CREATED_USER_EMAIL,
         [userId]
       );
     }

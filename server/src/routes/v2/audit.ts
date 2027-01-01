@@ -2,6 +2,7 @@ import express from 'express';
 import { RowDataPacket } from 'mysql2';
 import { db } from '../../ts-common/database';
 import { verifyAuthToken, requireRole } from '../../ts-common/middleware';
+import { auditFilterFields, selectAuditCount, selectAuditFilterOptions, selectAuditRows } from './audit/sql';
 
 const router = express.Router();
 
@@ -13,14 +14,6 @@ const parseNumericParam = (value: unknown, fallback: number): number => {
 
   return parsed;
 };
-
-const auditFilterFields = [
-  'actor_user_id',
-  'actor_role',
-  'action_type',
-  'resource_type',
-  'source_endpoint',
-] as const;
 
 router.get('/filters', verifyAuthToken, requireRole('admin'), async (_req, res) => {
   try {
@@ -35,10 +28,7 @@ router.get('/filters', verifyAuthToken, requireRole('admin'), async (_req, res) 
     await Promise.all(
       auditFilterFields.map(async (field) => {
         const [rows] = await db.query<(RowDataPacket & { value: string | number })[]>(
-          `SELECT DISTINCT ${field} AS value
-           FROM audit_events_v2
-           WHERE ${field} IS NOT NULL
-           ORDER BY ${field}`
+          selectAuditFilterOptions(field)
         );
         options[field] = Array.isArray(rows)
           ? rows.map((row) => String(row.value))
@@ -121,7 +111,7 @@ router.get('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
     }
 
     const whereSql = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-    const countSql = `SELECT COUNT(*) AS total_count FROM audit_events_v2 ${whereSql}`;
+    const countSql = selectAuditCount(whereSql);
     const [countRows] = await db.query(countSql, values);
     const totalCount = Number(
       Array.isArray(countRows) && countRows.length
@@ -129,21 +119,7 @@ router.get('/', verifyAuthToken, requireRole('admin'), async (req, res) => {
         : 0
     );
 
-    const rowSql = `SELECT
-       id,
-       actor_user_id,
-       actor_role,
-       action_type,
-       resource_type,
-       resource_id,
-       source_endpoint,
-       old_values_json,
-       new_values_json,
-       created_at
-     FROM audit_events_v2
-     ${whereSql}
-     ORDER BY created_at DESC
-     LIMIT ? OFFSET ?`;
+    const rowSql = selectAuditRows(whereSql);
 
     const [rows] = await db.query(rowSql, [...values, pageSize, offset]);
 

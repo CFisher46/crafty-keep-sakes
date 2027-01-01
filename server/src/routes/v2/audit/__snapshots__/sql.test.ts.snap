@@ -1,0 +1,114 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`audit SQL filter action_type remains unchanged 1`] = `
+[
+  "SELECT DISTINCT action_type AS value",
+  "           FROM audit_events_v2",
+  "           WHERE action_type IS NOT NULL",
+  "           ORDER BY action_type",
+]
+`;
+
+exports[`audit SQL filter actor_role remains unchanged 1`] = `
+[
+  "SELECT DISTINCT actor_role AS value",
+  "           FROM audit_events_v2",
+  "           WHERE actor_role IS NOT NULL",
+  "           ORDER BY actor_role",
+]
+`;
+
+exports[`audit SQL filter actor_user_id remains unchanged 1`] = `
+[
+  "SELECT DISTINCT actor_user_id AS value",
+  "           FROM audit_events_v2",
+  "           WHERE actor_user_id IS NOT NULL",
+  "           ORDER BY actor_user_id",
+]
+`;
+
+exports[`audit SQL filter resource_type remains unchanged 1`] = `
+[
+  "SELECT DISTINCT resource_type AS value",
+  "           FROM audit_events_v2",
+  "           WHERE resource_type IS NOT NULL",
+  "           ORDER BY resource_type",
+]
+`;
+
+exports[`audit SQL filter source_endpoint remains unchanged 1`] = `
+[
+  "SELECT DISTINCT source_endpoint AS value",
+  "           FROM audit_events_v2",
+  "           WHERE source_endpoint IS NOT NULL",
+  "           ORDER BY source_endpoint",
+]
+`;
+
+exports[`audit SQL filtered count remains unchanged 1`] = `
+[
+  "SELECT COUNT(*) AS total_count FROM audit_events_v2 WHERE actor_role = ?",
+]
+`;
+
+exports[`audit SQL filtered rows remains unchanged 1`] = `
+[
+  "SELECT",
+  "       id,",
+  "       actor_user_id,",
+  "       actor_role,",
+  "       action_type,",
+  "       resource_type,",
+  "       resource_id,",
+  "       source_endpoint,",
+  "       old_values_json,",
+  "       new_values_json,",
+  "       created_at",
+  "     FROM audit_events_v2",
+  "     WHERE actor_role = ?",
+  "     ORDER BY created_at DESC",
+  "     LIMIT ? OFFSET ?",
+]
+`;
+
+exports[`audit SQL insert event remains unchanged 1`] = `
+[
+  "INSERT INTO audit_events_v2 (",
+  "      actor_user_id,",
+  "      actor_role,",
+  "      action_type,",
+  "      resource_type,",
+  "      resource_id,",
+  "      source_endpoint,",
+  "      old_values_json,",
+  "      new_values_json,",
+  "      created_at",
+  "    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())",
+]
+`;
+
+exports[`audit SQL unfiltered count remains unchanged 1`] = `
+[
+  "SELECT COUNT(*) AS total_count FROM audit_events_v2 ",
+]
+`;
+
+exports[`audit SQL unfiltered rows remains unchanged 1`] = `
+[
+  "SELECT",
+  "       id,",
+  "       actor_user_id,",
+  "       actor_role,",
+  "       action_type,",
+  "       resource_type,",
+  "       resource_id,",
+  "       source_endpoint,",
+  "       old_values_json,",
+  "       new_values_json,",
+  "       created_at",
+  "     FROM audit_events_v2",
+  "     ",
+  "     ORDER BY created_at DESC",
+  "     LIMIT ? OFFSET ?",
+]
+`;

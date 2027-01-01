@@ -2,6 +2,16 @@ import express, { Request, Response } from 'express';
 import { RowDataPacket } from 'mysql2';
 import { db } from '../../ts-common/database';
 import { verifyAuthToken, requireRole } from '../../ts-common/middleware';
+import {
+  selectBlogReport,
+  selectOverviewSeries,
+  selectOverviewTopProducts,
+  selectOverviewTotals,
+  selectOverviewUnits,
+  selectOverviewUsers,
+  selectProductReport,
+  selectUserReport,
+} from './reports/sql';
 
 const router = express.Router();
 
@@ -117,34 +127,24 @@ router.get(
 
     const orders = rangeClause('o.placed_at', resolved);
     const [totals] = await db.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS orders, COALESCE(SUM(o.grand_total), 0) AS revenue,
-              COUNT(DISTINCT o.user_id) AS customers
-       FROM orders_v2 o WHERE o.order_status <> 'cancelled'${orders.sql}`,
+      selectOverviewTotals(orders.sql),
       orders.params
     );
     const [units] = await db.query<RowDataPacket[]>(
-      `SELECT COALESCE(SUM(oi.quantity), 0) AS units
-       FROM order_items_v2 oi JOIN orders_v2 o ON o.id = oi.order_id
-       WHERE o.order_status <> 'cancelled'${orders.sql}`,
+      selectOverviewUnits(orders.sql),
       orders.params
     );
     const registered = rangeClause('u.created_at', resolved);
     const [users] = await db.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS new_users FROM users_v2 u WHERE 1 = 1${registered.sql}`,
+      selectOverviewUsers(registered.sql),
       registered.params
     );
     const [seriesRows] = await db.query<RowDataPacket[]>(
-      `SELECT DATE_FORMAT(o.placed_at, '${monthly ? '%Y-%m' : '%Y-%m-%d'}') AS period,
-              COUNT(*) AS orders, COALESCE(SUM(o.grand_total), 0) AS revenue
-       FROM orders_v2 o WHERE o.order_status <> 'cancelled'${orders.sql}
-       GROUP BY period`,
+      selectOverviewSeries(monthly, orders.sql),
       orders.params
     );
     const [topRows] = await db.query<RowDataPacket[]>(
-      `SELECT oi.product_name_snapshot AS product_name, SUM(oi.quantity) AS units
-       FROM order_items_v2 oi JOIN orders_v2 o ON o.id = oi.order_id
-       WHERE o.order_status <> 'cancelled'${orders.sql}
-       GROUP BY oi.product_name_snapshot ORDER BY units DESC, product_name ASC LIMIT 5`,
+      selectOverviewTopProducts(orders.sql),
       orders.params
     );
 
@@ -179,18 +179,7 @@ router.get(
   handle('products', async (_req, range) => {
     const orders = rangeClause('o.placed_at', range);
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT p.id, p.sku, p.product_name, p.quantity AS stock,
-              COALESCE(SUM(oi.quantity), 0) AS units_sold,
-              COALESCE(SUM(oi.line_total), 0) AS revenue,
-              COUNT(DISTINCT o.id) AS orders
-       FROM products_v2 p
-       LEFT JOIN (
-         order_items_v2 oi
-         INNER JOIN orders_v2 o ON o.id = oi.order_id AND o.order_status <> 'cancelled'${orders.sql}
-       ) ON oi.product_id = p.id
-       WHERE p.deleted_at IS NULL
-       GROUP BY p.id, p.sku, p.product_name, p.quantity
-       ORDER BY units_sold DESC, p.product_name ASC`,
+      selectProductReport(orders.sql),
       orders.params
     );
 
@@ -217,19 +206,7 @@ router.get(
     const orders = rangeClause('o.placed_at', range);
 
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT u.id, u.email, u.status, u.created_at, u.last_login_at,
-              cp.first_name, cp.last_name,
-              COALESCE((SELECT MIN(r.code) FROM user_roles_v2 ur
-                        JOIN roles_v2 r ON r.id = ur.role_id
-                        WHERE ur.user_id = u.id), 'customer') AS role_code,
-              COUNT(DISTINCT o.id) AS orders,
-              COALESCE(SUM(o.grand_total), 0) AS total_spent,
-              MAX(o.placed_at) AS last_order_at
-       FROM users_v2 u
-       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = u.id
-       LEFT JOIN orders_v2 o ON o.user_id = u.id AND o.order_status <> 'cancelled'${orders.sql}
-       GROUP BY u.id, u.email, u.status, u.created_at, u.last_login_at, cp.first_name, cp.last_name
-       ORDER BY u.last_login_at IS NULL DESC, u.last_login_at ASC, u.email ASC`,
+      selectUserReport(orders.sql),
       orders.params
     );
 
@@ -272,16 +249,7 @@ router.get(
     const likes = rangeClause('r.created_at', range);
 
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT p.id, p.title, p.created_at, cp.first_name, cp.last_name,
-              (SELECT COUNT(*) FROM blog_post_views_v2 v WHERE v.post_id = p.id${views.sql}) AS viewers,
-              (SELECT COUNT(*) FROM blog_post_comments_v2 c WHERE c.post_id = p.id${comments.sql}) AS comments,
-              (SELECT COUNT(*) FROM blog_post_reactions_v2 r
-                 WHERE r.post_id = p.id AND r.reaction_type = 'like'${likes.sql}) AS likes,
-              (SELECT COUNT(*) FROM blog_post_reactions_v2 r
-                 WHERE r.post_id = p.id AND r.reaction_type = 'dislike'${likes.sql}) AS dislikes
-       FROM blog_posts_v2 p
-       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = p.author_id
-       ORDER BY (comments + likes + dislikes + viewers) DESC, p.created_at DESC`,
+      selectBlogReport(views.sql, comments.sql, likes.sql),
       [...views.params, ...comments.params, ...likes.params, ...likes.params]
     );
 

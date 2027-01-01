@@ -9,13 +9,27 @@
 - Handlers focus purely on HTTP logic, validation, and orchestration
 - Query functions are composable and reusable across endpoints
 
-**Status:** Documented as-is; not yet implemented (marked for future refactor)  
+**Status:** SQL extracted from the reviewed v2 endpoint handlers and notification service
 **Complexity:** High (breaking change to file structure; affects 20+ endpoints)  
 **Effort:** ~2-3 days for comprehensive implementation across all v2 routes
 
 ---
 
-## Current State Analysis
+## Current State
+
+SQL for authentication, basket/checkout, product reviews, and the remaining
+user and product handler queries now lives in their adjacent `sql/queries.ts`
+modules. Notification queries live in `server/src/notifications/sql.ts`, and
+audit and report queries live in their respective `audit/sql.ts` and
+`reports/sql.ts` modules. Existing product-read queries still use the shared
+`ts-common/product-queries.ts` helper.
+
+The extracted queries have snapshot tests. Snapshots detect text changes but do
+not validate SQL syntax, parameter binding, or database behavior; use the route
+and database integration tests as well. Review intentional SQL changes before
+updating the affected snapshots.
+
+## Historical State Analysis (Before Extraction)
 
 ### ✅ Already Following Best Practice
 
@@ -31,6 +45,9 @@ These endpoints **correctly separate SQL** into dedicated files:
 | **Products** | `/products/update/handler.ts` | `/products/update/sql.ts` | Query builder functions |
 | **Products** | `/products/shared/` | `/products/shared/sql.ts` | Shared category queries |
 | **Reviews** | Various | `/reviews/sql.ts` | Centralized query constants |
+| **Payments** | `/payments.ts`, `/payments/service.ts` | `/payments/sql/` | Route and service query constants |
+
+Contact enquiries are sent by email; the contact route has no SQL to extract.
 
 **Common Patterns:**
 - Simple INSERT/DELETE: `const SQL = "..."` in sql.ts, used in handler
@@ -124,23 +141,6 @@ These endpoints have **SQL embedded directly** in handler files:
      * UPDATE token version (session revocation)
      * UPDATE last login timestamp
 
-#### 6. **Contact (`/api/v2/contact`)**
-   - File: `server/src/routes/v2/contact.ts`
-   - Issues:
-     * Direct INSERT in handler
-   - Queries needing extraction:
-     * INSERT contact form submission
-
-#### 7. **Payments (`/api/v2/payments`)**
-   - File: `server/src/routes/v2/payments.ts`
-   - Issues:
-     * Mixed payment/order SQL logic
-   - Queries needing extraction:
-     * SELECT invoice by ID
-     * SELECT order items
-     * INSERT payment record
-     * UPDATE invoice status
-
 #### 8. **Product Read Endpoints (`/api/v2/products`)**
    - Files: `get.ts`, `get-by-id.ts`, `get-filtered.ts`
    - Current State: Uses `GetAllProductsQuery()` from `ts-common/product-queries.ts`
@@ -158,7 +158,7 @@ These endpoints have **SQL embedded directly** in handler files:
 
 ---
 
-## Proposed Architecture
+## Originally Proposed Architecture
 
 ### Directory Structure
 
@@ -325,6 +325,10 @@ if (!post) {
 
 ### Objective
 Test the **query structure itself** (not just output), so that accidental modifications to SQL are caught immediately. This prevents bugs from breaking query logic without changing the endpoint behavior.
+
+The examples below describe proposed structure tests. The implemented SQL
+snapshots check text changes, not SQL syntax; database-backed tests are needed
+to validate execution.
 
 ### Why SQL Syntax Tests Matter
 - **Prevents Silent Breaks:** A modified WHERE clause might still return results but with wrong data
