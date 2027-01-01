@@ -1,4 +1,4 @@
-import { Text } from 'react-email';
+import { Text } from '@react-email/text';
 import EmailLayout from '../components/EmailLayout';
 import EmailHeader from '../components/EmailHeader';
 import EmailFooter from '../components/EmailFooter';

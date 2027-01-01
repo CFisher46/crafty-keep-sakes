@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./client
@@ -47,7 +47,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./server
@@ -74,7 +74,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./client
@@ -92,7 +92,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./client
@@ -110,7 +110,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./server
@@ -128,7 +128,7 @@ jobs:
 
       - uses: actions/setup-node@v3
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Dependencies
         working-directory: ./server

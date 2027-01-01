@@ -1,10 +1,8 @@
-const mockSend = jest.fn();
-jest.mock('resend', () => ({
-  Resend: jest.fn().mockImplementation(() => ({ emails: { send: mockSend } })),
-}));
+const mockFetch = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
 
 describe('email senders', () => {
   const originalEnv = process.env;
+  const originalFetch = global.fetch;
 
   beforeEach(() => {
     jest.resetModules();
@@ -12,11 +10,16 @@ describe('email senders', () => {
     delete process.env.RESEND_CONTACT_FROM_EMAIL;
     delete process.env.RESEND_VERIFICATION_FROM_EMAIL;
     delete process.env.RESEND_FROM_EMAIL;
-    mockSend.mockReset().mockResolvedValue({ data: { id: 'test' }, error: null });
+    mockFetch.mockReset().mockResolvedValue(new Response(JSON.stringify({ id: 'test' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }));
+    global.fetch = mockFetch;
   });
 
   afterAll(() => {
     process.env = originalEnv;
+    global.fetch = originalFetch;
   });
 
   it('uses the enquiry sender and preserves the visitor reply-to', async () => {
@@ -31,11 +34,23 @@ describe('email senders', () => {
       text: 'Enquiry',
       replyTo: 'visitor@example.com',
     });
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Crafty Keepsakes <enquires@craftykeepsakes.uk>',
-      to: ['craftykeepsakesprints@gmail.com'],
-      replyTo: 'visitor@example.com',
+    expect(mockFetch).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-key',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'Crafty Keepsakes <enquires@craftykeepsakes.uk>',
+        to: ['craftykeepsakesprints@gmail.com'],
+        subject: 'Enquiry',
+        html: '<div></div>',
+        text: 'Enquiry',
+        reply_to: 'visitor@example.com',
+      }),
     }));
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('react');
   });
 
   it('respects a contact-specific sender override', async () => {
@@ -49,10 +64,9 @@ describe('email senders', () => {
       template: React.createElement('div'),
       text: 'Enquiry',
     });
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Contact <contact@example.com>',
-    }));
-    expect(mockSend.mock.calls[0][0]).not.toHaveProperty('replyTo');
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body)) as Record<string, unknown>;
+    expect(body.from).toBe('Contact <contact@example.com>');
+    expect(body).not.toHaveProperty('reply_to');
   });
 
   it('uses the verification-specific sender ahead of the legacy setting', async () => {
@@ -68,9 +82,8 @@ describe('email senders', () => {
       template: React.createElement('div'),
       text: 'Verify',
     });
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Verification <new@example.com>',
-    }));
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body)) as Record<string, unknown>;
+    expect(body.from).toBe('Verification <new@example.com>');
   });
 
   it('preserves the legacy verification sender when the new setting is absent', async () => {
@@ -84,9 +97,8 @@ describe('email senders', () => {
       template: React.createElement('div'),
       text: 'Verify',
     });
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Legacy <old@example.com>',
-    }));
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body)) as Record<string, unknown>;
+    expect(body.from).toBe('Legacy <old@example.com>');
   });
 
   it('uses the verification default without either setting', async () => {
@@ -99,8 +111,24 @@ describe('email senders', () => {
       template: React.createElement('div'),
       text: 'Verify',
     });
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Email Verification <verify@craftykeepsakes.uk>',
+    const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body)) as Record<string, unknown>;
+    expect(body.from).toBe('Email Verification <verify@craftykeepsakes.uk>');
+  });
+
+  it('rejects unsuccessful provider responses', async () => {
+    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ name: 'validation_error' }), {
+      status: 422,
+      headers: { 'Content-Type': 'application/json' },
     }));
+    const { sendEmail } = await import('./emailService');
+    const React = await import('react');
+
+    await expect(sendEmail({
+      from: 'verify',
+      email: 'visitor@example.com',
+      subject: 'Verification',
+      template: React.createElement('div'),
+      text: 'Verify',
+    })).rejects.toThrow('Unable to send email');
   });
 });

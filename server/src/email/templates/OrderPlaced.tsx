@@ -1,4 +1,6 @@
-import { Heading, Hr, Text } from 'react-email';
+import { Heading } from '@react-email/heading';
+import { Hr } from '@react-email/hr';
+import { Text } from '@react-email/text';
 import EmailLayout from '../components/EmailLayout';
 import EmailHeader from '../components/EmailHeader';
 import EmailButton from '../components/EmailButton';
