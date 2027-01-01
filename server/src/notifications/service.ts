@@ -1,5 +1,6 @@
 import { db } from '../ts-common/database';
 import { notificationDefinitions } from './registry';
+import { INSERT_NOTIFICATION } from './sql';
 import type {
   NotificationChannel,
   NotificationPayloads,
@@ -11,8 +12,7 @@ export const inAppChannel: NotificationChannel = {
   name: 'in-app',
   deliver: async (executor, { userId, type, content }) => {
     await executor.query(
-      `INSERT INTO notifications_v2 (user_id, type, title, body, link, data_json)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      INSERT_NOTIFICATION,
       [
         userId,
         type,

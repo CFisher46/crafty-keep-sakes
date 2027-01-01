@@ -2,6 +2,7 @@ import express from 'express';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db } from '../../ts-common/database';
 import { getRequestUser, verifyAuthToken } from '../../ts-common/middleware';
+import { MARK_ALL_READ, MARK_NOTIFICATION_READ, SELECT_UNREAD_COUNT, selectNotifications } from '../../notifications/sql';
 
 const router = express.Router();
 
@@ -45,11 +46,7 @@ router.get('/', verifyAuthToken, async (req, res) => {
     const unreadOnly = req.query.unread === 'true';
 
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT id, type, title, body, link, data_json, read_at, created_at
-       FROM notifications_v2
-       WHERE user_id = ? ${unreadOnly ? 'AND read_at IS NULL' : ''}
-       ORDER BY created_at DESC, id DESC
-       LIMIT ? OFFSET ?`,
+      selectNotifications(unreadOnly),
       [userId, limit, offset]
     );
 
@@ -74,7 +71,7 @@ router.get('/unread-count', verifyAuthToken, async (req, res) => {
   try {
     const userId = getUserId(req);
     const [rows] = await db.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS unread FROM notifications_v2 WHERE user_id = ? AND read_at IS NULL',
+      SELECT_UNREAD_COUNT,
       [userId]
     );
 
@@ -88,7 +85,7 @@ router.put('/read-all', verifyAuthToken, async (req, res) => {
   try {
     const userId = getUserId(req);
     const [result] = await db.query<ResultSetHeader>(
-      'UPDATE notifications_v2 SET read_at = CURRENT_TIMESTAMP WHERE user_id = ? AND read_at IS NULL',
+      MARK_ALL_READ,
       [userId]
     );
 
@@ -109,9 +106,7 @@ router.put('/:id/read', verifyAuthToken, async (req, res) => {
     }
 
     const [result] = await db.query<ResultSetHeader>(
-      `UPDATE notifications_v2
-       SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
-       WHERE id = ? AND user_id = ?`,
+      MARK_NOTIFICATION_READ,
       [notificationId, userId]
     );
 

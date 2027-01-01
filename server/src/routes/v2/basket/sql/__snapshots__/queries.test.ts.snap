@@ -1,0 +1,144 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`server/src/routes/v2/basket.ts SQL DELETE_BASKET_ITEM remains unchanged 1`] = `"DELETE FROM basket_items_v2 WHERE basket_id = ? AND product_id = ?"`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_ACTIVE_BASKET remains unchanged 1`] = `"INSERT INTO baskets_v2 (user_id, status) VALUES (?, 'active')"`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_BASKET_ITEM remains unchanged 1`] = `
+"INSERT INTO basket_items_v2 (basket_id, product_id, quantity, unit_price_snapshot)
+       VALUES (?, ?, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_INVOICE remains unchanged 1`] = `
+"INSERT INTO invoices_v2 (
+        order_id, invoice_number, invoice_status, due_at, total_due,
+        billing_address_line1, billing_address_line2, billing_address_line3,
+        billing_town, billing_county, billing_postcode
+      ) VALUES (?, ?, 'unpaid', DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 14 DAY), ?, ?, ?, ?, ?, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_INVOICE_DELIVERY_ITEM remains unchanged 1`] = `
+"INSERT INTO invoice_items_v2 (invoice_id, order_item_id, description, quantity, unit_price, line_total)
+       VALUES (?, NULL, 'Delivery', 1, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_INVOICE_ITEM remains unchanged 1`] = `
+"INSERT INTO invoice_items_v2 (invoice_id, order_item_id, description, quantity, unit_price, line_total)
+         VALUES (?, NULL, ?, ?, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_ORDER remains unchanged 1`] = `
+"INSERT INTO orders_v2 (user_id, basket_id, subtotal, discount_total, tax_total, grand_total, order_status)
+       VALUES (?, ?, ?, 0.00, ?, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL INSERT_ORDER_ITEM remains unchanged 1`] = `
+"INSERT INTO order_items_v2 (order_id, product_id, product_name_snapshot, unit_price_snapshot, quantity, line_total)
+         VALUES (?, ?, ?, ?, ?, ?)"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL MARK_BASKET_CHECKED_OUT remains unchanged 1`] = `"UPDATE baskets_v2 SET status = 'checked_out', updated_at = CURRENT_TIMESTAMP WHERE id = ?"`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_ACTIVE_BASKET remains unchanged 1`] = `"SELECT id FROM baskets_v2 WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1"`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_BASKET_ITEM remains unchanged 1`] = `"SELECT id, quantity, unit_price_snapshot FROM basket_items_v2 WHERE basket_id = ? AND product_id = ? LIMIT 1"`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_BASKET_ITEMS remains unchanged 1`] = `
+"SELECT bi.id, bi.basket_id, bi.product_id, bi.quantity, bi.unit_price_snapshot,
+            p.product_name, p.delivery_tier,
+            (SELECT pi.image_path FROM product_images_v2 pi
+             WHERE pi.product_id = bi.product_id
+             ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
+     FROM basket_items_v2 bi
+     LEFT JOIN products_v2 p ON p.id = bi.product_id
+     WHERE bi.basket_id = ?
+     ORDER BY bi.id ASC"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_BILLING_ADDRESS remains unchanged 1`] = `
+"SELECT address_line1, address_line2, address_line3, town, county, postcode
+     FROM customer_profiles_v2 WHERE user_id = ? LIMIT 1"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_CUSTOMER_ORDER remains unchanged 1`] = `
+"SELECT id, user_id, order_status, subtotal, discount_total, tax_total, grand_total, placed_at
+       FROM orders_v2 WHERE id = ? LIMIT 1"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_CUSTOMER_ORDERS remains unchanged 1`] = `
+"SELECT o.id, o.user_id, o.order_status, o.subtotal, o.discount_total, o.tax_total, o.grand_total, o.placed_at,
+              i.id AS invoice_id, i.invoice_number, i.tracking_info, i.updated_at AS invoice_updated_at,
+              (i.id IS NOT NULL AND i.updated_at > i.created_at
+                AND (v.viewed_at IS NULL OR v.viewed_at < i.updated_at)) AS has_changes
+       FROM orders_v2 o
+       LEFT JOIN invoices_v2 i ON i.order_id = o.id
+       LEFT JOIN invoice_views_v2 v ON v.invoice_id = i.id AND v.user_id = ?
+       WHERE o.user_id = ? ORDER BY o.placed_at DESC"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_INVOICE_DETAILS remains unchanged 1`] = `
+"SELECT i.id, i.order_id, i.invoice_number, i.invoice_status, i.total_due, i.issued_at,
+              i.billing_address_line1, i.billing_address_line2, i.billing_address_line3,
+              i.billing_town, i.billing_county, i.billing_postcode,i.tracking_info, o.user_id,
+              ii.id AS invoice_item_id, ii.description, ii.quantity, ii.unit_price, ii.line_total
+       FROM invoices_v2 i
+       LEFT JOIN orders_v2 o ON o.id = i.order_id
+       LEFT JOIN invoice_items_v2 ii ON ii.invoice_id = i.id
+       WHERE i.id = ?
+       ORDER BY ii.id ASC"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_INVOICE_FOR_UPDATE remains unchanged 1`] = `
+"SELECT i.order_id, i.invoice_status, i.tracking_info, i.invoice_number, o.user_id
+       FROM invoices_v2 i
+       JOIN orders_v2 o ON o.id = i.order_id
+       WHERE i.id = ?
+       LIMIT 1"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL SELECT_LIVE_PRODUCT_PRICE remains unchanged 1`] = `"SELECT price, on_sale, sale_percent FROM products_v2 WHERE id = ? AND is_live = 1 LIMIT 1"`;
+
+exports[`server/src/routes/v2/basket.ts SQL SHOW_INVOICE_COLUMNS remains unchanged 1`] = `"SHOW COLUMNS FROM invoices_v2"`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPDATE_BASKET_ITEM_PRICE remains unchanged 1`] = `"UPDATE basket_items_v2 SET quantity = ?, unit_price_snapshot = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPDATE_BASKET_ITEM_QUANTITY remains unchanged 1`] = `"UPDATE basket_items_v2 SET quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE basket_id = ? AND product_id = ?"`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPDATE_INVOICE_STATUS remains unchanged 1`] = `
+"UPDATE invoices_v2
+         SET invoice_status = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPDATE_INVOICE_TRACKING remains unchanged 1`] = `
+"UPDATE invoices_v2
+         SET tracking_info = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPDATE_ORDER_STATUS remains unchanged 1`] = `
+"UPDATE orders_v2
+         SET order_status = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL UPSERT_INVOICE_VIEW remains unchanged 1`] = `
+"INSERT INTO invoice_views_v2 (invoice_id, user_id) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP"
+`;
+
+exports[`server/src/routes/v2/basket.ts SQL alterInvoiceColumns remains unchanged 1`] = `"ALTER TABLE invoices_v2 example"`;
+
+exports[`server/src/routes/v2/basket.ts SQL selectAllOrders remains unchanged 1`] = `
+"SELECT o.id, o.user_id, o.order_status, o.grand_total, o.placed_at,
+              i.id AS invoice_id, i.invoice_number, i.invoice_status, i.tracking_info,
+              i.updated_at AS invoice_updated_at, u.email AS customer_email, cp.first_name, cp.last_name,
+              (i.id IS NOT NULL AND v.viewed_at IS NULL
+                AND i.created_at >= (NOW() - INTERVAL 30 DAY)) AS has_changes
+       FROM orders_v2 o
+       LEFT JOIN invoices_v2 i ON i.order_id = o.id
+       LEFT JOIN invoice_views_v2 v ON v.invoice_id = i.id AND v.user_id = ?
+       LEFT JOIN users_v2 u ON u.id = o.user_id
+       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = o.user_id
+       ORDER BY o.placed_at DESC"
+`;

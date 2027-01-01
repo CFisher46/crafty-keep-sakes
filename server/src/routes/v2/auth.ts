@@ -1,3 +1,19 @@
+import {
+  SELECT_USER_BY_EMAIL,
+  SELECT_USER_BY_ID,
+  UPDATE_LAST_LOGIN,
+  REVOKE_CURRENT_TOKEN,
+  INSERT_REGISTERED_USER,
+  INSERT_REGISTERED_PROFILE,
+  SELECT_CUSTOMER_ROLE,
+  INSERT_REGISTERED_ROLE,
+  MARK_VERIFICATION_SENT,
+  SELECT_VERIFICATION_TOKEN,
+  VERIFY_USER_EMAIL,
+  MARK_VERIFICATION_USED,
+  SELECT_UNVERIFIED_USER,
+  SELECT_RECENT_VERIFICATION_SENDS,
+} from './auth/sql/queries';
 import express, { RequestHandler } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -34,62 +50,14 @@ interface V2UserPayload extends RowDataPacket {
   token_version: number;
 }
 
-const V2_USER_BY_EMAIL_SQL = `
-  SELECT
-    u.id,
-    u.email,
-    u.password_hash,
-    u.status,
-    u.token_version,
-    cp.first_name,
-    cp.last_name,
-    cp.address_line1,
-    cp.address_line2,
-    cp.address_line3,
-    cp.town,
-    cp.county,
-    cp.postcode,
-    cp.telephone AS telephone_number,
-    u.email_verified,
-    COALESCE(r.code, 'customer') AS role_code
-  FROM users_v2 u
-  LEFT JOIN customer_profiles_v2 cp ON cp.user_id = u.id
-  LEFT JOIN user_roles_v2 ur ON ur.user_id = u.id
-  LEFT JOIN roles_v2 r ON r.id = ur.role_id
-  WHERE u.email = ?
-  LIMIT 1
-`;
+const V2_USER_BY_EMAIL_SQL = SELECT_USER_BY_EMAIL;
 
 async function queryV2UserByEmail(email: string): Promise<V2UserPayload | null> {
   const [rows] = await db.query<V2UserPayload[]>(V2_USER_BY_EMAIL_SQL, [email]);
   return rows[0] ?? null;
 }
 
-const V2_USER_BY_ID_SQL = `
-  SELECT
-    u.id,
-    u.email,
-    u.password_hash,
-    u.status,
-    u.token_version,
-    cp.first_name,
-    cp.last_name,
-    cp.address_line1,
-    cp.address_line2,
-    cp.address_line3,
-    cp.town,
-    cp.county,
-    cp.postcode,
-    cp.telephone AS telephone_number,
-    u.email_verified,
-    COALESCE(r.code, 'customer') AS role_code
-  FROM users_v2 u
-  LEFT JOIN customer_profiles_v2 cp ON cp.user_id = u.id
-  LEFT JOIN user_roles_v2 ur ON ur.user_id = u.id
-  LEFT JOIN roles_v2 r ON r.id = ur.role_id
-  WHERE u.id = ?
-  LIMIT 1
-`;
+const V2_USER_BY_ID_SQL = SELECT_USER_BY_ID;
 
 async function queryV2UserById(id: string | number): Promise<V2UserPayload | null> {
   const [rows] = await db.query<V2UserPayload[]>(V2_USER_BY_ID_SQL, [id]);
@@ -171,7 +139,7 @@ const loginHandler: RequestHandler = async (req, res): Promise<void> => {
 
 
     try {
-      await db.query('UPDATE users_v2 SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [user.id]);
+      await db.query(UPDATE_LAST_LOGIN, [user.id]);
     } catch (err) {
       console.error('Failed to record last login:', err);
     }
@@ -239,7 +207,7 @@ const logoutHandler: RequestHandler = async (req, res): Promise<void> => {
     if (hasValidTokenClaims(decoded)) {
       try {
         await db.query(
-          'UPDATE users_v2 SET token_version = token_version + 1 WHERE id = ? AND token_version = ?',
+          REVOKE_CURRENT_TOKEN,
           [decoded.id, decoded.token_version]
         );
       } catch (error) {
@@ -304,18 +272,18 @@ const registerHandler: RequestHandler = async (req, res): Promise<void> => {
 
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const [accountResult] = await connection.query<ResultSetHeader>(
-      'INSERT INTO users_v2 (email, password_hash, status) VALUES (?, ?, ?)',
+      INSERT_REGISTERED_USER,
       [normalizedEmail, hashedPassword, 'active']
     );
     userId = accountResult.insertId;
 
     await connection.query(
-      'INSERT INTO customer_profiles_v2 (user_id, first_name, last_name) VALUES (?, ?, ?)',
+      INSERT_REGISTERED_PROFILE,
       [userId, firstName, lastName]
     );
 
     const [roleRows] = await connection.query<RowDataPacket[]>(
-      "SELECT id FROM roles_v2 WHERE code = 'customer' LIMIT 1"
+      SELECT_CUSTOMER_ROLE
     );
     const roleId = roleRows[0]?.id;
     if (!roleId) {
@@ -323,7 +291,7 @@ const registerHandler: RequestHandler = async (req, res): Promise<void> => {
     }
 
     await connection.query(
-      'INSERT INTO user_roles_v2 (user_id, role_id) VALUES (?, ?)',
+      INSERT_REGISTERED_ROLE,
       [userId, roleId]
     );
 
@@ -368,7 +336,7 @@ const registerHandler: RequestHandler = async (req, res): Promise<void> => {
     });
     try {
       await db.query(
-        'UPDATE email_verification_tokens_v2 SET sent_at = CURRENT_TIMESTAMP WHERE token_hash = ?',
+        MARK_VERIFICATION_SENT,
         [tokenHash]
       );
     } catch (err) {
@@ -395,13 +363,7 @@ const verifyEmailTokenHandler: RequestHandler = async (req, res): Promise<void> 
   try {
     await connection.beginTransaction();
     const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT t.user_id, t.used_at, t.expires_at,
-              (t.expires_at <= CURRENT_TIMESTAMP) AS is_expired,
-              u.email_verified
-       FROM email_verification_tokens_v2 t
-       INNER JOIN users_v2 u ON u.id = t.user_id
-       WHERE t.token_hash = ?
-       FOR UPDATE`,
+      SELECT_VERIFICATION_TOKEN,
       [hashVerificationToken(token)]
     );
     const record = rows[0];
@@ -427,11 +389,11 @@ const verifyEmailTokenHandler: RequestHandler = async (req, res): Promise<void> 
     }
 
     await connection.query(
-      'UPDATE users_v2 SET email_verified = 1, email_verified_at = CURRENT_TIMESTAMP WHERE id = ?',
+      VERIFY_USER_EMAIL,
       [record.user_id]
     );
     await connection.query(
-      'UPDATE email_verification_tokens_v2 SET used_at = CURRENT_TIMESTAMP WHERE token_hash = ? AND used_at IS NULL',
+      MARK_VERIFICATION_USED,
       [hashVerificationToken(token)]
     );
     await connection.commit();
@@ -468,12 +430,7 @@ const resendVerificationHandler: RequestHandler = async (req, res): Promise<void
   try {
     await connection.beginTransaction();
     const [users] = await connection.query<RowDataPacket[]>(
-      `SELECT u.id, u.email, u.email_verified, cp.first_name, cp.last_name
-       FROM users_v2 u
-       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = u.id
-       WHERE u.email = ?
-       LIMIT 1
-       FOR UPDATE`,
+      SELECT_UNVERIFIED_USER,
       [email]
     );
     account = users[0];
@@ -485,10 +442,7 @@ const resendVerificationHandler: RequestHandler = async (req, res): Promise<void
     }
 
     const [recentSends] = await connection.query<RowDataPacket[]>(
-      `SELECT id
-       FROM email_verification_tokens_v2
-       WHERE user_id = ? AND created_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 60 SECOND)
-       LIMIT 1`,
+      SELECT_RECENT_VERIFICATION_SENDS,
       [account.id]
     );
     if (recentSends.length > 0) {
@@ -531,7 +485,7 @@ const resendVerificationHandler: RequestHandler = async (req, res): Promise<void
     }).then(async () => {
       try {
         await db.query(
-          'UPDATE email_verification_tokens_v2 SET sent_at = CURRENT_TIMESTAMP WHERE token_hash = ?',
+          MARK_VERIFICATION_SENT,
           [tokenHash]
         );
       } catch (err) {

@@ -1,3 +1,32 @@
+import {
+  SELECT_LIVE_PRODUCT_PRICE,
+  SELECT_BILLING_ADDRESS,
+  SHOW_INVOICE_COLUMNS,
+  alterInvoiceColumns,
+  SELECT_ACTIVE_BASKET,
+  INSERT_ACTIVE_BASKET,
+  SELECT_BASKET_ITEMS,
+  SELECT_CUSTOMER_ORDERS,
+  selectAllOrders,
+  SELECT_CUSTOMER_ORDER,
+  SELECT_INVOICE_DETAILS,
+  UPSERT_INVOICE_VIEW,
+  SELECT_INVOICE_FOR_UPDATE,
+  UPDATE_INVOICE_STATUS,
+  UPDATE_ORDER_STATUS,
+  UPDATE_INVOICE_TRACKING,
+  SELECT_BASKET_ITEM,
+  UPDATE_BASKET_ITEM_PRICE,
+  INSERT_BASKET_ITEM,
+  UPDATE_BASKET_ITEM_QUANTITY,
+  DELETE_BASKET_ITEM,
+  INSERT_ORDER,
+  INSERT_ORDER_ITEM,
+  INSERT_INVOICE,
+  INSERT_INVOICE_ITEM,
+  INSERT_INVOICE_DELIVERY_ITEM,
+  MARK_BASKET_CHECKED_OUT,
+} from './basket/sql/queries';
 import express from 'express';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db } from '../../ts-common/database';
@@ -70,7 +99,7 @@ const getCurrentProductPrice = async (
   productId: number
 ): Promise<number> => {
   const [rows] = await connection.query<RowDataPacket[]>(
-    `SELECT price, on_sale, sale_percent FROM products_v2 WHERE id = ? AND is_live = 1 LIMIT 1`,
+    SELECT_LIVE_PRODUCT_PRICE,
     [productId]
   );
   const product = Array.isArray(rows) ? rows[0] : undefined;
@@ -109,8 +138,7 @@ const getProfileBillingAddress = async (
   userId: number
 ): Promise<Record<string, string>> => {
   const [rows] = await connection.query<RowDataPacket[]>(
-    `SELECT address_line1, address_line2, address_line3, town, county, postcode
-     FROM customer_profiles_v2 WHERE user_id = ? LIMIT 1`,
+    SELECT_BILLING_ADDRESS,
     [userId]
   );
 
@@ -133,7 +161,7 @@ const ensureInvoiceBillingColumns = async (
   connection: Awaited<ReturnType<typeof db.getConnection>>
 ): Promise<void> => {
   // TODO: Remove after all prod databases confirmed to have invoice address columns (DDL in transaction can implicitly commit)
-  const [columns] = await connection.query<RowDataPacket[]>(`SHOW COLUMNS FROM invoices_v2`);
+  const [columns] = await connection.query<RowDataPacket[]>(SHOW_INVOICE_COLUMNS);
   const existing = new Set((Array.isArray(columns) ? columns : []).map((column) => column.Field));
 
   const missingColumns = [
@@ -150,7 +178,7 @@ const ensureInvoiceBillingColumns = async (
   }
 
   const addClauses = missingColumns.map(([columnName, definition]) => `ADD COLUMN ${columnName} ${definition}`).join(', ');
-  await connection.query(`ALTER TABLE invoices_v2 ${addClauses}`);
+  await connection.query(alterInvoiceColumns(addClauses));
 };
 
 const toCurrency = (amount: number): number => Number(amount.toFixed(2));
@@ -160,7 +188,7 @@ const ensureActiveBasket = async (
   userId: number
 ): Promise<number> => {
   const [basketRows] = await connection.query<RowDataPacket[]>(
-    `SELECT id FROM baskets_v2 WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`,
+    SELECT_ACTIVE_BASKET,
     [userId]
   );
 
@@ -169,7 +197,7 @@ const ensureActiveBasket = async (
   }
 
   const [result] = await connection.query<ResultSetHeader>(
-    `INSERT INTO baskets_v2 (user_id, status) VALUES (?, 'active')`,
+    INSERT_ACTIVE_BASKET,
     [userId]
   );
 
@@ -181,15 +209,7 @@ const readBasketItems = async (
   basketId: number
 ): Promise<BasketItemRecord[]> => {
   const [rows] = await connection.query<RowDataPacket[]>(
-    `SELECT bi.id, bi.basket_id, bi.product_id, bi.quantity, bi.unit_price_snapshot,
-            p.product_name, p.delivery_tier,
-            (SELECT pi.image_path FROM product_images_v2 pi
-             WHERE pi.product_id = bi.product_id
-             ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
-     FROM basket_items_v2 bi
-     LEFT JOIN products_v2 p ON p.id = bi.product_id
-     WHERE bi.basket_id = ?
-     ORDER BY bi.id ASC`,
+    SELECT_BASKET_ITEMS,
     [basketId]
   );
 
@@ -246,14 +266,7 @@ router.get('/orders', verifyAuthToken, async (req, res) => {
   try {
     const userId = getUserId(req);
     const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT o.id, o.user_id, o.order_status, o.subtotal, o.discount_total, o.tax_total, o.grand_total, o.placed_at,
-              i.id AS invoice_id, i.invoice_number, i.tracking_info, i.updated_at AS invoice_updated_at,
-              (i.id IS NOT NULL AND i.updated_at > i.created_at
-                AND (v.viewed_at IS NULL OR v.viewed_at < i.updated_at)) AS has_changes
-       FROM orders_v2 o
-       LEFT JOIN invoices_v2 i ON i.order_id = o.id
-       LEFT JOIN invoice_views_v2 v ON v.invoice_id = i.id AND v.user_id = ?
-       WHERE o.user_id = ? ORDER BY o.placed_at DESC`,
+      SELECT_CUSTOMER_ORDERS,
       [userId, userId]
     );
 
@@ -292,17 +305,7 @@ router.get('/orders/all', verifyAuthToken, requireRole('admin'), async (req, res
   try {
     const adminId = getUserId(req);
     const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT o.id, o.user_id, o.order_status, o.grand_total, o.placed_at,
-              i.id AS invoice_id, i.invoice_number, i.invoice_status, i.tracking_info,
-              i.updated_at AS invoice_updated_at, u.email AS customer_email, cp.first_name, cp.last_name,
-              (i.id IS NOT NULL AND v.viewed_at IS NULL
-                AND i.created_at >= (NOW() - INTERVAL ${NEW_ORDER_WINDOW_DAYS} DAY)) AS has_changes
-       FROM orders_v2 o
-       LEFT JOIN invoices_v2 i ON i.order_id = o.id
-       LEFT JOIN invoice_views_v2 v ON v.invoice_id = i.id AND v.user_id = ?
-       LEFT JOIN users_v2 u ON u.id = o.user_id
-       LEFT JOIN customer_profiles_v2 cp ON cp.user_id = o.user_id
-       ORDER BY o.placed_at DESC`,
+      selectAllOrders(NEW_ORDER_WINDOW_DAYS),
       [adminId]
     );
 
@@ -342,8 +345,7 @@ router.get('/orders/:id', verifyAuthToken, async (req, res) => {
     const orderId = Number(req.params.id);
 
     const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT id, user_id, order_status, subtotal, discount_total, tax_total, grand_total, placed_at
-       FROM orders_v2 WHERE id = ? LIMIT 1`,
+      SELECT_CUSTOMER_ORDER,
       [orderId]
     );
 
@@ -389,15 +391,7 @@ router.get('/invoices/:id', verifyAuthToken, async (req, res) => {
     const invoiceId = Number(req.params.id);
 
     const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT i.id, i.order_id, i.invoice_number, i.invoice_status, i.total_due, i.issued_at,
-              i.billing_address_line1, i.billing_address_line2, i.billing_address_line3,
-              i.billing_town, i.billing_county, i.billing_postcode,i.tracking_info, o.user_id,
-              ii.id AS invoice_item_id, ii.description, ii.quantity, ii.unit_price, ii.line_total
-       FROM invoices_v2 i
-       LEFT JOIN orders_v2 o ON o.id = i.order_id
-       LEFT JOIN invoice_items_v2 ii ON ii.invoice_id = i.id
-       WHERE i.id = ?
-       ORDER BY ii.id ASC`,
+      SELECT_INVOICE_DETAILS,
       [invoiceId]
     );
 
@@ -414,8 +408,7 @@ router.get('/invoices/:id', verifyAuthToken, async (req, res) => {
 
     try {
       await connection.query(
-        `INSERT INTO invoice_views_v2 (invoice_id, user_id) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP`,
+        UPSERT_INVOICE_VIEW,
         [invoiceId, userId]
       );
     } catch (viewError) {
@@ -489,11 +482,7 @@ router.put('/invoices/:id', verifyAuthToken, requireRole('admin'), async (req, r
 
     // Get the current invoice details
     const [invoiceRows] = await connection.query<RowDataPacket[]>(
-      `SELECT i.order_id, i.invoice_status, i.tracking_info, i.invoice_number, o.user_id
-       FROM invoices_v2 i
-       JOIN orders_v2 o ON o.id = i.order_id
-       WHERE i.id = ?
-       LIMIT 1`,
+      SELECT_INVOICE_FOR_UPDATE,
       [invoiceId]
     );
 
@@ -522,16 +511,12 @@ router.put('/invoices/:id', verifyAuthToken, requireRole('admin'), async (req, r
     // Update invoice/order status only if the status has actually changed
     if (statusChanged) {
       await connection.query(
-        `UPDATE invoices_v2
-         SET invoice_status = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
+        UPDATE_INVOICE_STATUS,
         [status, invoiceId]
       );
 
       await connection.query(
-        `UPDATE orders_v2
-         SET order_status = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
+        UPDATE_ORDER_STATUS,
         [orderStatusMap[status!], orderId]
       );
     }
@@ -539,9 +524,7 @@ router.put('/invoices/:id', verifyAuthToken, requireRole('admin'), async (req, r
     // Update tracking information if it was supplied
     if (trackingInfo !== null) {
       await connection.query(
-        `UPDATE invoices_v2
-         SET tracking_info = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
+        UPDATE_INVOICE_TRACKING,
         [trackingInfo, invoiceId]
       );
     }
@@ -644,7 +627,7 @@ router.post('/items', verifyAuthToken, async (req, res) => {
 
     const basketId = await ensureActiveBasket(connection, userId);
     const [existingRows] = await connection.query<RowDataPacket[]>(
-      `SELECT id, quantity, unit_price_snapshot FROM basket_items_v2 WHERE basket_id = ? AND product_id = ? LIMIT 1`,
+      SELECT_BASKET_ITEM,
       [basketId, productId]
     );
 
@@ -653,7 +636,7 @@ router.post('/items', verifyAuthToken, async (req, res) => {
       const nextQuantity = Number(existingItem.quantity) + quantity;
 
       await connection.query(
-        `UPDATE basket_items_v2 SET quantity = ?, unit_price_snapshot = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        UPDATE_BASKET_ITEM_PRICE,
         [nextQuantity, unitPrice, existingItem.id]
       );
 
@@ -667,8 +650,7 @@ router.post('/items', verifyAuthToken, async (req, res) => {
     }
 
     const [insertResult] = await connection.query<ResultSetHeader>(
-      `INSERT INTO basket_items_v2 (basket_id, product_id, quantity, unit_price_snapshot)
-       VALUES (?, ?, ?, ?)`,
+      INSERT_BASKET_ITEM,
       [basketId, productId, quantity, unitPrice]
     );
 
@@ -711,7 +693,7 @@ router.put('/items/:productId', verifyAuthToken, async (req, res) => {
 
     if (quantity <= 0) {
       await connection.query(
-        `DELETE FROM basket_items_v2 WHERE basket_id = ? AND product_id = ?`,
+        DELETE_BASKET_ITEM,
         [basketId, productId]
       );
 
@@ -720,7 +702,7 @@ router.put('/items/:productId', verifyAuthToken, async (req, res) => {
     }
 
     await connection.query(
-      `UPDATE basket_items_v2 SET quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE basket_id = ? AND product_id = ?`,
+      UPDATE_BASKET_ITEM_QUANTITY,
       [quantity, basketId, productId]
     );
 
@@ -759,7 +741,7 @@ router.delete('/items/:productId', verifyAuthToken, async (req, res) => {
     const productId = Number(req.params.productId);
 
     const [result] = await connection.query<ResultSetHeader>(
-      `DELETE FROM basket_items_v2 WHERE basket_id = ? AND product_id = ?`,
+      DELETE_BASKET_ITEM,
       [basketId, productId]
     );
 
@@ -833,8 +815,7 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
     const paymentsEnabled = isPaymentsEnabled();
 
     const [orderResult] = await connection.query<ResultSetHeader>(
-      `INSERT INTO orders_v2 (user_id, basket_id, subtotal, discount_total, tax_total, grand_total, order_status)
-       VALUES (?, ?, ?, 0.00, ?, ?, ?)`,
+      INSERT_ORDER,
       [userId, basketId, toCurrency(subtotal), taxTotal, grandTotal, paymentsEnabled ? 'pending' : 'placed']
     );
 
@@ -844,8 +825,7 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
     for (const item of items) {
       const lineTotal = toCurrency(Number(item.quantity) * Number(item.unit_price_snapshot));
       await connection.query(
-        `INSERT INTO order_items_v2 (order_id, product_id, product_name_snapshot, unit_price_snapshot, quantity, line_total)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        INSERT_ORDER_ITEM,
         [
           orderId,
           item.product_id,
@@ -858,11 +838,7 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
     }
 
     const [invoiceResult] = await connection.query<ResultSetHeader>(
-      `INSERT INTO invoices_v2 (
-        order_id, invoice_number, invoice_status, due_at, total_due,
-        billing_address_line1, billing_address_line2, billing_address_line3,
-        billing_town, billing_county, billing_postcode
-      ) VALUES (?, ?, 'unpaid', DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 14 DAY), ?, ?, ?, ?, ?, ?, ?)`,
+      INSERT_INVOICE,
       [
         orderId,
         invoiceNumber,
@@ -882,8 +858,7 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
       const unitPrice = Number(item.unit_price_snapshot);
       const lineTotal = toCurrency(Number(item.quantity) * unitPrice);
       await connection.query(
-        `INSERT INTO invoice_items_v2 (invoice_id, order_item_id, description, quantity, unit_price, line_total)
-         VALUES (?, NULL, ?, ?, ?, ?)`,
+        INSERT_INVOICE_ITEM,
         [
           invoiceId,
           item.product_name ?? `Product ${item.product_id}`,
@@ -895,13 +870,12 @@ router.post('/checkout', verifyAuthToken, async (req, res) => {
     }
 
     await connection.query(
-      `INSERT INTO invoice_items_v2 (invoice_id, order_item_id, description, quantity, unit_price, line_total)
-       VALUES (?, NULL, 'Delivery', 1, ?, ?)`,
+      INSERT_INVOICE_DELIVERY_ITEM,
       [invoiceId, deliveryFee, deliveryFee]
     );
 
     await connection.query(
-      `UPDATE baskets_v2 SET status = 'checked_out', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      MARK_BASKET_CHECKED_OUT,
       [basketId]
     );
 

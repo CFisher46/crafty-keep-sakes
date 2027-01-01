@@ -1,3 +1,6 @@
+import {
+  SELECT_PRODUCT_BEFORE_UPDATE,
+} from './sql/queries';
 import express from 'express';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db } from '../../../../ts-common/database';
@@ -71,10 +74,7 @@ router.put('/:id', verifyAuthToken, requireRole('admin'), async (req, res) => {
     }
 
     const [existingProductRows] = await connection.query<RowDataPacket[]>(
-      `SELECT id, product_name, description, price, quantity, on_sale, is_live, sale_percent, delivery_tier
-       FROM products_v2
-       WHERE id = ?
-       LIMIT 1`,
+      SELECT_PRODUCT_BEFORE_UPDATE,
       [productId]
     );
 

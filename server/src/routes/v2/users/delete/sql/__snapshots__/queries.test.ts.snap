@@ -1,0 +1,11 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`server/src/routes/v2/users/delete/handler.ts SQL CLEAR_COMMENT_USER remains unchanged 1`] = `"UPDATE blog_post_comments_v2 SET user_id = NULL WHERE user_id = ?"`;
+
+exports[`server/src/routes/v2/users/delete/handler.ts SQL CLEAR_REACTION_USER remains unchanged 1`] = `"UPDATE blog_post_reactions_v2 SET user_id = NULL WHERE user_id = ?"`;
+
+exports[`server/src/routes/v2/users/delete/handler.ts SQL CLEAR_VIEW_USER remains unchanged 1`] = `"UPDATE blog_post_views_v2 SET user_id = NULL WHERE user_id = ?"`;
+
+exports[`server/src/routes/v2/users/delete/handler.ts SQL DELETE_USER remains unchanged 1`] = `"DELETE FROM users_v2 WHERE id = ?"`;
+
+exports[`server/src/routes/v2/users/delete/handler.ts SQL DELETE_VERIFICATION_TOKENS remains unchanged 1`] = `"DELETE FROM email_verification_tokens_v2 WHERE user_id = ?"`;
