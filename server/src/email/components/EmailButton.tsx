@@ -1,4 +1,4 @@
-import { Button } from 'react-email';
+import { Button } from '@react-email/button';
 import type { ReactNode } from 'react';
 
 export default function EmailButton({ href, children }: { href: string; children: ReactNode }) {

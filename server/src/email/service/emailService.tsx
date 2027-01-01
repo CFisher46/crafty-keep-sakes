@@ -1,5 +1,5 @@
-import { Resend } from 'resend';
 import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const EMAIL_SENDERS = {
   verify: process.env.RESEND_VERIFICATION_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || 'Email Verification <verify@craftykeepsakes.uk>',
@@ -34,20 +34,31 @@ export const sendEmail = async ({
     throw new Error('Email provider is not configured');
   }
 
-  const resend = new Resend(apiKey);
-  const { data, error } = await resend.emails.send({
-    from: EMAIL_SENDERS[from],
-    to: [email],
-    subject: subject,
-    react: template,
-    text,
-    ...(replyTo ? { replyTo } : {}),
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: EMAIL_SENDERS[from],
+      to: [email],
+      subject,
+      html: renderToStaticMarkup(template),
+      text,
+      ...(replyTo ? { reply_to: replyTo } : {}),
+    }),
   });
 
-  if (error) {
-    console.error('Email sending failed:', error.name);
+  if (!response.ok) {
+    const errorBody: unknown = await response.json();
+    const errorName = typeof errorBody === 'object' && errorBody !== null &&
+      'name' in errorBody && typeof errorBody.name === 'string'
+      ? errorBody.name
+      : `HTTP ${response.status}`;
+    console.error('Email sending failed:', errorName);
     throw new Error('Unable to send email');
   }
 
-  return data;
+  return response.json();
 };

@@ -1,4 +1,5 @@
-import { Hr, Text } from 'react-email';
+import { Hr } from '@react-email/hr';
+import { Text } from '@react-email/text';
 
 export default function EmailFooter() {
   return (
